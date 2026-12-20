@@ -49,11 +49,11 @@ const configTypes = [
 const fields = [
   { name: "name", label: "Token name", value: "Quiet Ledger", type: "text" },
   { name: "symbol", label: "Symbol", value: "LEDGER", type: "text" },
-  { name: "ticketPrice", label: "Ticket price (tBNB)", value: "0.25", type: "text" },
-  { name: "ticketCount", label: "Tickets", value: "10", type: "number" },
-  { name: "vetoPercent", label: "Veto share (10 to 50%)", value: "30", type: "number" },
-  { name: "saleHours", label: "Sale length (hours)", value: "48", type: "number" },
-  { name: "vetoMinutes", label: "Veto window (minutes)", value: "4320", type: "number" },
+  { name: "ticketPrice", label: "Ticket price (tBNB)", value: "0.25", type: "text", inputMode: "decimal" as const },
+  { name: "ticketCount", label: "Tickets", value: "10", type: "number", min: 2, max: 1000 },
+  { name: "vetoPercent", label: "Veto share (10 to 50%)", value: "30", type: "number", min: 10, max: 50 },
+  { name: "saleHours", label: "Sale length (hours)", value: "48", type: "number", min: 1 },
+  { name: "vetoMinutes", label: "Veto window (minutes)", value: "4320", type: "number", min: 1 },
 ];
 
 export function CreateSale({ account, onCreated }: { account: Address | undefined; onCreated: (sale: Address) => void }) {
@@ -106,12 +106,21 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
         setRaise(Number(form.get("ticketPrice")) * Number(form.get("ticketCount")) || 0);
       }}
     >
-      <h2>Open a sale</h2>
+      <h3>Open a sale</h3>
       <div className="fields">
         {fields.map((field) => (
           <label key={field.name}>
             {field.label}
-            <input name={field.name} type={field.type} defaultValue={field.value} required />
+            <input
+              name={field.name}
+              type={field.type}
+              inputMode={field.inputMode}
+              min={field.min}
+              max={field.max}
+              defaultValue={field.value}
+              autoComplete="off"
+              required
+            />
           </label>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BallotBox } from "./BallotBox.tsx";
 import { formatEther, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
 import { chain, publicClient, signMessage, wallet } from "./chain.ts";
@@ -11,6 +12,8 @@ const bnb = (value: bigint) => `${Number(formatEther(value)).toLocaleString("en"
 const short = (address: Address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 const when = (seconds: bigint) =>
   new Date(Number(seconds) * 1000).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
+const duration = (seconds: number) =>
+  seconds >= 3600 ? `${+(seconds / 3600).toFixed(1)} hours` : `${Math.round(seconds / 60)} minutes`;
 const explorer = (address: Address) => `${chain.blockExplorers.default.url}/address/${address}`;
 
 export function StatusLine({ status }: { status: Status }) {
@@ -40,7 +43,11 @@ export function SalePanel({ sale, account, refresh }: Props) {
 
   async function buy() {
     const signature = await signMessage(account!, identityMessage(chain.id, sale.address));
-    const identity = await ticketIdentity(signature, sale.mine?.tickets ?? 0);
+    // Anyone can copy a pending commitment and register it first, so take the next one nobody has used.
+    const taken = await publicClient.readContract({ address: sale.address, abi: launcherAbi, functionName: "getCommitments" });
+    let index = 0;
+    let identity = await ticketIdentity(signature, index);
+    while (taken.includes(identity.commitment)) identity = await ticketIdentity(signature, ++index);
     return wallet().writeContract({
       account: account!,
       address: sale.address,
@@ -54,9 +61,9 @@ export function SalePanel({ sale, account, refresh }: Props) {
   return (
     <section className="sale" aria-labelledby="sale-title">
       <header>
-        <h2 id="sale-title">
+        <h3 id="sale-title">
           {sale.name} <span className="muted">{sale.symbol}</span>
-        </h2>
+        </h3>
         <p className="muted">
           Sale <a href={explorer(sale.address)}>{short(sale.address)}</a> by {short(sale.creator)}
           {sale.launched && (
@@ -66,6 +73,14 @@ export function SalePanel({ sale, account, refresh }: Props) {
           )}
         </p>
       </header>
+
+      <BallotBox
+        total={sale.ticketCount}
+        sold={sale.sold}
+        vetoes={open?.vetoes ?? 0}
+        needed={sale.vetoesNeeded}
+        caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${open.vetoes} black balls of ${sale.vetoesNeeded} needed` : ""}.`}
+      />
 
       <dl className="facts">
         <div>
@@ -81,6 +96,10 @@ export function SalePanel({ sale, account, refresh }: Props) {
         <div>
           <dt>Vetoes that block</dt>
           <dd>{sale.vetoesNeeded}</dd>
+        </div>
+        <div>
+          <dt>Veto window</dt>
+          <dd>{duration(sale.vetoWindow)}</dd>
         </div>
         <div>
           <dt>{sale.launched ? "Tax waiting" : "Sale closes"}</dt>
@@ -138,9 +157,9 @@ export function SalePanel({ sale, account, refresh }: Props) {
 
       {open && (
         <div className="payout">
-          <h3>
+          <h4>
             Payout {open.id.toString()}: {bnb(open.amount)}
-          </h3>
+          </h4>
           <p>
             {open.vetoes} of {sale.vetoesNeeded} vetoes needed.{" "}
             {votingOpen ? `Voting closes ${when(open.deadline)}.` : "Voting is closed."}
@@ -185,7 +204,7 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
       publicClient.readContract({ ...c, functionName: "scopeOf", args: [id] }),
       publicClient.readContract({ ...c, functionName: "getSpentNullifiers", args: [id] }),
     ]);
-    for (let index = 0; index < (sale.mine?.tickets ?? 0); index++) {
+    for (let index = 0; index < commitments.length; index++) {
       const identity = await ticketIdentity(signature, index);
       if (!commitments.includes(identity.commitment)) continue;
       const veto = await proveVeto(identity, commitments, scope);
