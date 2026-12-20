@@ -18,7 +18,7 @@ export function App() {
   const [connectError, setConnectError] = useState<string>();
   const [selected, setSelected] = useState(saleFromUrl);
   const [sales, setSales] = useState<readonly Address[]>([]);
-  const { sale, error, refresh } = useSale(selected ?? sales.at(-1), account);
+  const { sale, error, refresh } = useSale(selected ?? sales[0], account);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -107,7 +107,7 @@ export function App() {
               <nav aria-label="Sales">
                 <h2>Sales</h2>
                 <ul>
-                  {[...sales].reverse().map((address) => (
+                  {sales.map((address) => (
                     <li key={address}>
                       <button
                         className="link"

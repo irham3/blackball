@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import { launcherAbi } from "./abi.ts";
-import { publicClient } from "./chain.ts";
+import { isSale, publicClient } from "./chain.ts";
 
 async function readSale(address: Address, account: Address | undefined) {
+  // A link can carry any address. Only our factory's sales get buttons that send money.
+  if (!(await isSale(address))) throw new Error("unknown sale");
   const c = { address, abi: launcherAbi } as const;
   const [name, symbol, creator, ticketPrice, ticketCount, sold, vetoesNeeded, saleDeadline, vetoWindow, launched, token, payoutCount, reserved, creatorOwed] =
     await publicClient.multicall({
@@ -74,7 +76,7 @@ export function useSale(address: Address | undefined, account: Address | undefin
       setSale(await readSale(address, account));
       setError(undefined);
     } catch {
-      setError("Could not read this sale. Check the address and that you are on BSC testnet.");
+      setError("This is not a Blackball sale, or it cannot be read right now. Check the link.");
     }
   }, [address, account]);
 
@@ -87,5 +89,6 @@ export function useSale(address: Address | undefined, account: Address | undefin
     };
   }, [refresh]);
 
-  return { sale, error, refresh };
+  // Never show another sale under the address that was asked for.
+  return { sale: sale?.address === address ? sale : undefined, error, refresh };
 }

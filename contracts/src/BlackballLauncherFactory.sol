@@ -14,6 +14,8 @@ import {LauncherFactoryBase} from "src/flap/LauncherFactoryBase.sol";
 contract BlackballLauncherFactory is LauncherFactoryBase {
     address public immutable implementation;
 
+    /// @notice Whether this factory made the contract. Clients and the relayer trust no other sale.
+    mapping(address launcher => bool) public isLauncher;
     address[] internal launchers;
 
     error NotUpgradeable();
@@ -26,12 +28,18 @@ contract BlackballLauncherFactory is LauncherFactoryBase {
         Config memory c = abi.decode(data, (Config));
         launcher = LibClone.clone(msg.value, implementation);
         // The Portal emits `FlapNewLauncherCreated`, so no event is repeated here.
+        isLauncher[launcher] = true;
         launchers.push(launcher);
         BlackballLauncher(payable(launcher)).initialize(creator, c);
     }
 
-    function getLaunchers() external view returns (address[] memory) {
-        return launchers;
+    /// @notice The most recent sales, newest first, at most `limit` of them.
+    function latestLaunchers(uint256 limit) external view returns (address[] memory latest) {
+        uint256 count = launchers.length;
+        latest = new address[](limit < count ? limit : count);
+        for (uint256 i; i < latest.length; ++i) {
+            latest[i] = launchers[count - 1 - i];
+        }
     }
 
     function upgradeVaultImplementation(address) external view override onlyGuardian {

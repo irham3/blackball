@@ -46,4 +46,7 @@ export const signMessage = (account: Address, message: string) =>
 
 export const wallet = walletClient;
 
-export const listSales = () => publicClient.readContract({ address: FACTORY, abi: factoryAbi, functionName: "getLaunchers" });
+const factory = { address: FACTORY, abi: factoryAbi } as const;
+export const listSales = () => publicClient.readContract({ ...factory, functionName: "latestLaunchers", args: [20n] });
+export const isSale = (address: Address) =>
+  publicClient.readContract({ ...factory, functionName: "isLauncher", args: [address] });

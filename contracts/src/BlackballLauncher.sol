@@ -87,6 +87,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
     uint256 public payoutCount;
     mapping(uint256 id => Payout) public payouts;
     mapping(uint256 nullifier => bool) public nullifierUsed;
+    mapping(uint256 id => uint256[]) internal spentNullifiers;
 
     /// @notice BNB already promised to the creator or the backers, so it cannot be requested again.
     uint256 public reserved;
@@ -238,7 +239,14 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         if (!semaphore.verifyProof(groupId, proof)) revert InvalidProof();
 
         nullifierUsed[proof.nullifier] = true;
+        spentNullifiers[id].push(proof.nullifier);
         emit Vetoed(id, proof.nullifier, ++p.vetoes);
+    }
+
+    /// @notice Every nullifier spent on a payout. A client checks its own against this list, so the RPC
+    ///         node is never asked about a nullifier that is not public yet.
+    function getSpentNullifiers(uint256 id) external view returns (uint256[] memory) {
+        return spentNullifiers[id];
     }
 
     /// @notice Close a payout after its window: to the creator, or to the backers if vetoed.

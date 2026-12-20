@@ -8,7 +8,10 @@ import { factoryAbi, launcherAbi } from "../src/abi.ts";
 import { decodeProof } from "../src/proof.ts";
 
 const MAX_BODY = 4096;
-/** Proofs being sent right now. Without this, parallel copies would all simulate fine and burn gas. */
+/**
+ * Proofs being sent right now, so parallel copies do not all simulate fine and burn gas. It only covers one
+ * instance: across several, a copy reverts early in `veto` and costs a little testnet gas, so fund the key thinly.
+ */
 const inFlight = new Set<bigint>();
 
 async function readBody(req: IncomingMessage): Promise<string> {
@@ -33,8 +36,13 @@ async function relay(body: string): Promise<Hex> {
   const transport = http(RPC_URL);
   const client = createPublicClient({ chain: bscTestnet, transport });
   // Gas is only spent on sales made by our own factory.
-  const known = await client.readContract({ address: FACTORY, abi: factoryAbi, functionName: "getLaunchers" });
-  if (!known.some((address) => address.toLowerCase() === launcher.toLowerCase())) throw new Error("Unknown sale.");
+  const known = await client.readContract({
+    address: FACTORY,
+    abi: factoryAbi,
+    functionName: "isLauncher",
+    args: [launcher],
+  });
+  if (!known) throw new Error("Unknown sale.");
 
   const decoded = decodeProof(proof);
   if (inFlight.has(decoded.nullifier)) throw new Error("This veto is already being sent.");

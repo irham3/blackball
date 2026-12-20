@@ -28,6 +28,7 @@ The ticket secret is derived from a wallet signature over the sale address, so i
 
 - The crowd you hide in is the set of ticket holders. With ten tickets it is ten. If every ticket vetoes, nothing is hidden.
 - Sending a veto from your ticket wallet identifies you. The relayer avoids that and keeps no logs, but it sees your IP address.
+- Your RPC node sees which address your browser asks about, along with your IP. It learns your veto only when the veto is public.
 - A creator can buy tickets to raise the number of vetoes needed. That money goes into the pool like anyone else's.
 - If the creator never asks for a payout, the tax stays in the contract.
 - Wallets whose signatures change between calls (some smart and MPC wallets) cannot rebuild the ticket secret and therefore cannot veto.

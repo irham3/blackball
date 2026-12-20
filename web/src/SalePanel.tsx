@@ -180,16 +180,16 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
   async function prove() {
     const c = { address: sale.address, abi: launcherAbi } as const;
     const signature = await signMessage(account!, identityMessage(chain.id, sale.address));
-    const [commitments, scope] = await Promise.all([
+    const [commitments, scope, spent] = await Promise.all([
       publicClient.readContract({ ...c, functionName: "getCommitments" }),
       publicClient.readContract({ ...c, functionName: "scopeOf", args: [id] }),
+      publicClient.readContract({ ...c, functionName: "getSpentNullifiers", args: [id] }),
     ]);
     for (let index = 0; index < (sale.mine?.tickets ?? 0); index++) {
       const identity = await ticketIdentity(signature, index);
       if (!commitments.includes(identity.commitment)) continue;
       const veto = await proveVeto(identity, commitments, scope);
-      const used = await publicClient.readContract({ ...c, functionName: "nullifierUsed", args: [veto.nullifier] });
-      if (used) continue;
+      if (spent.includes(veto.nullifier)) continue;
       setProof(encodeProof(veto));
       return "Proof ready. It does not say which ticket or wallet made it.";
     }
