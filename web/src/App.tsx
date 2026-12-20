@@ -5,6 +5,7 @@ import { CreateSale } from "./CreateSale.tsx";
 import { Crowd } from "./Crowd.tsx";
 import { HowItWorks, Limits } from "./HowItWorks.tsx";
 import { SalePanel } from "./SalePanel.tsx";
+import { Timeline } from "./Timeline.tsx";
 import { useSmoothScroll } from "./scroll.ts";
 import { useSale } from "./useSale.ts";
 
@@ -89,7 +90,9 @@ export function App() {
           <Crowd />
           <div className="hero-inner">
             <div className="hero-copy">
-              <h1>Veto the creator. Stay one of the crowd.</h1>
+              <h1>
+                <span>Veto the creator.</span> <span>Stay one of the crowd.</span>
+              </h1>
               <p>
                 Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone
                 learning who voted against them.
@@ -101,11 +104,13 @@ export function App() {
                 <a href="https://github.com/irham3/blackball">Read the code</a>
               </div>
             </div>
-            <Suspense fallback={<div id="try" className="try try-wait" />}>
-              <TryVeto />
-            </Suspense>
+            <Timeline />
           </div>
         </div>
+
+        <Suspense fallback={<div id="try" className="try try-wait" />}>
+          <TryVeto />
+        </Suspense>
 
         <HowItWorks />
 

@@ -29,8 +29,8 @@ void main() {
   }
   // Quiet the side that carries the headline.
   vec2 uv = px / size;
-  float quiet = size.x > size.y ? smoothstep(0.62, 0.3, uv.x) : smoothstep(0.75, 0.3, uv.y);
-  gl_FragColor = vec4(mix(col, wood, quiet * 0.82), 1.0);
+  float quiet = size.x > size.y ? max(0.45, smoothstep(1.0, 0.8, uv.x)) : 1.0;
+  gl_FragColor = vec4(mix(col, wood, quiet * 0.8), 1.0);
 }`;
 
 /** Draws until disposed. Returns the disposer. Without WebGL the CSS background stays. */
