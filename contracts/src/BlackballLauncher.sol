@@ -80,6 +80,8 @@ contract BlackballLauncher is LauncherBase, IStrategy {
     address public pool;
 
     mapping(address account => uint32) public tickets;
+    /// @dev Kept on chain so clients can rebuild the Semaphore group without an indexer.
+    uint256[] internal commitments;
     mapping(address account => bool) public tokensClaimed;
 
     uint256 public payoutCount;
@@ -167,11 +169,17 @@ contract BlackballLauncher is LauncherBase, IStrategy {
 
         uint32 index = sold++;
         tickets[msg.sender]++;
+        commitments.push(identityCommitment);
         emit TicketBought(msg.sender, identityCommitment, index);
         // Semaphore rejects a zero or repeated commitment.
         semaphore.addMember(groupId, identityCommitment);
 
         if (sold == ticketCount) _launch();
+    }
+
+    /// @notice Every ticket's identity commitment, in group order.
+    function getCommitments() external view returns (uint256[] memory) {
+        return commitments;
     }
 
     /// @notice Get tickets back after a sale that did not fill before its deadline.

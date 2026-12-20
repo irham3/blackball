@@ -14,6 +14,8 @@ import {LauncherFactoryBase} from "src/flap/LauncherFactoryBase.sol";
 contract BlackballLauncherFactory is LauncherFactoryBase {
     address public immutable implementation;
 
+    address[] internal launchers;
+
     error NotUpgradeable();
 
     constructor(ISemaphore semaphore_, uint32 minVetoWindow_) {
@@ -24,7 +26,12 @@ contract BlackballLauncherFactory is LauncherFactoryBase {
         Config memory c = abi.decode(data, (Config));
         launcher = LibClone.clone(msg.value, implementation);
         // The Portal emits `FlapNewLauncherCreated`, so no event is repeated here.
+        launchers.push(launcher);
         BlackballLauncher(payable(launcher)).initialize(creator, c);
+    }
+
+    function getLaunchers() external view returns (address[] memory) {
+        return launchers;
     }
 
     function upgradeVaultImplementation(address) external view override onlyGuardian {
