@@ -17,5 +17,5 @@ test("a proof survives the trip to the relayer and junk is rejected", () => {
     JSON.stringify({ merkleTreeDepth: 3, merkleTreeRoot: "5", nullifier: "6", message: "1", scope: "7", points: Array(8).fill("9") }),
   );
   assert.deepEqual(decodeProof(encodeProof(proof)), proof);
-  assert.throws(() => decodeProof('{"points":[]}'), /not a veto proof/);
+  for (const junk of ['{"points":[]}', "garbage", "null"]) assert.throws(() => decodeProof(junk), /not a veto proof/);
 });

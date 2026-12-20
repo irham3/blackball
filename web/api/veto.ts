@@ -2,7 +2,7 @@
 // It keeps no logs. It still sees the sender's IP address while the request is open.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createPublicClient, createWalletClient, http, isAddress, type Hex } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
 import { decodeProof } from "../src/proof.ts";
@@ -48,7 +48,7 @@ async function relay(body: string): Promise<Hex> {
   if (inFlight.has(decoded.nullifier)) throw new Error("This veto is already being sent.");
   inFlight.add(decoded.nullifier);
   try {
-    const account = privateKeyToAccount(RELAYER_KEY as Hex);
+    const account = privateKeyToAccount(RELAYER_KEY as Hex, { nonceManager });
     // Simulation rejects invalid and repeated proofs before any gas is paid.
     const { request } = await client.simulateContract({
       account,

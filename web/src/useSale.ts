@@ -44,6 +44,7 @@ async function readSale(address: Address, account: Address | undefined) {
   ]);
   return {
     address,
+    account,
     name,
     symbol,
     creator,
@@ -89,6 +90,6 @@ export function useSale(address: Address | undefined, account: Address | undefin
     };
   }, [refresh]);
 
-  // Never show another sale under the address that was asked for.
-  return { sale: sale?.address === address ? sale : undefined, error, refresh };
+  // Never show another sale, or another account's tickets, than the one asked for.
+  return { sale: sale?.address === address && sale?.account === account ? sale : undefined, error, refresh };
 }
