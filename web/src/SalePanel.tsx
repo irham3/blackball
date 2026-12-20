@@ -14,6 +14,7 @@ const when = (seconds: bigint) =>
   new Date(Number(seconds) * 1000).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 const duration = (seconds: number) =>
   seconds >= 3600 ? `${+(seconds / 3600).toFixed(1)} hours` : `${Math.round(seconds / 60)} minutes`;
+const balls = (count: number) => `${count} black ${count === 1 ? "ball" : "balls"}`;
 const explorer = (address: Address) => `${chain.blockExplorers.default.url}/address/${address}`;
 
 export function StatusLine({ status }: { status: Status }) {
@@ -37,6 +38,8 @@ export function SalePanel({ sale, account, refresh }: Props) {
   const isCreator = account?.toLowerCase() === sale.creator.toLowerCase();
   const open = sale.payout && !sale.payout.settled ? sale.payout : undefined;
   const votingOpen = open && sale.now < open.deadline;
+  const last = sale.payout?.settled ? sale.payout : undefined;
+  const held = sale.mine?.tickets ?? 0;
 
   const send = (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => () =>
     wallet().writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
@@ -72,6 +75,11 @@ export function SalePanel({ sale, account, refresh }: Props) {
             </>
           )}
         </p>
+        {account && (held > 0 || isCreator) && (
+          <p className="role">
+            {held > 0 && `You hold ${held} of ${sale.ticketCount} tickets.`} {isCreator && "You opened this sale."}
+          </p>
+        )}
       </header>
 
       <BallotBox
@@ -79,7 +87,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
         sold={sale.sold}
         vetoes={open?.vetoes ?? 0}
         needed={sale.vetoesNeeded}
-        caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${open.vetoes} black balls of ${sale.vetoesNeeded} needed` : ""}.`}
+        caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${balls(open.vetoes)} of ${sale.vetoesNeeded} needed` : ""}.`}
       />
 
       <dl className="facts">
@@ -108,6 +116,17 @@ export function SalePanel({ sale, account, refresh }: Props) {
       </dl>
 
       {!account && <p className="muted">Connect a wallet to take part.</p>}
+      {sale.launched && !open && !last && sale.available === 0n && (
+        <p className="muted">The token has launched. Its trade tax collects here, and the creator has to ask for it.</p>
+      )}
+      {last && (
+        <p className="result">
+          Payout {last.id.toString()}, {bnb(last.amount)}:{" "}
+          {last.vetoes >= sale.vetoesNeeded
+            ? `blocked by ${balls(last.vetoes)}. It was split between the ticket holders.`
+            : `passed with ${balls(last.vetoes)}. It went to the creator.`}
+        </p>
+      )}
 
       {account && !sale.launched && !expired && !full && (
         <div className="actions">
@@ -161,8 +180,10 @@ export function SalePanel({ sale, account, refresh }: Props) {
             Payout {open.id.toString()}: {bnb(open.amount)}
           </h4>
           <p>
-            {open.vetoes} of {sale.vetoesNeeded} vetoes needed.{" "}
-            {votingOpen ? `Voting closes ${when(open.deadline)}.` : "Voting is closed."}
+            {open.vetoes >= sale.vetoesNeeded
+              ? `${balls(open.vetoes)}: enough to block this payout.`
+              : `${open.vetoes} of ${sale.vetoesNeeded} black balls so far.`}{" "}
+            {votingOpen ? `Voting closes ${when(open.deadline)}.` : "Voting is closed. Anyone can settle it."}
           </p>
           {!votingOpen && account && (
             <button
@@ -247,15 +268,16 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
           Make a veto proof
         </button>
       )}
-      <label htmlFor="proof">Veto proof</label>
-      <textarea
-        id="proof"
-        rows={3}
-        value={proof}
-        onChange={(event) => setProof(event.target.value)}
-        placeholder="Made above, or pasted from another device"
-        spellCheck={false}
-      />
+      <details>
+        <summary>{proof ? "Show the proof to copy it" : "Paste a proof made on another device"}</summary>
+        <textarea
+          aria-label="Veto proof"
+          rows={3}
+          value={proof}
+          onChange={(event) => setProof(event.target.value)}
+          spellCheck={false}
+        />
+      </details>
       <div className="actions">
         <button disabled={status.busy || !proof} onClick={() => run("Sending through the relayer", viaRelayer)}>
           Send through the relayer

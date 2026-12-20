@@ -101,7 +101,7 @@ export function TryVeto() {
           <span>
             Other tickets that also veto: <output>{others}</output>
           </span>
-          <input type="range" min={0} max={CROWD - 1} value={others} onChange={(event) => setOthers(Number(event.target.value))} />
+          <input aria-label="Other tickets that also veto" type="range" min={0} max={CROWD - 1} value={others} onChange={(event) => setOthers(Number(event.target.value))} />
         </label>
         <p className="outcome" aria-live="polite">
           {outcome(black.size, vetoed)}

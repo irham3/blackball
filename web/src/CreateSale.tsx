@@ -125,8 +125,10 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
         ))}
       </div>
       <p className={raise < 2.5 ? "warning" : "muted"}>
-        This sale raises {raise.toLocaleString("en", { maximumFractionDigits: 4 })} tBNB. Flap needs about 2.5 tBNB to
-        launch, so a smaller sale can never finish.
+        This sale raises {raise.toLocaleString("en", { maximumFractionDigits: 4 })} tBNB.{" "}
+        {raise < 2.5
+          ? "Flap needs about 2.5 tBNB to launch, so a sale this small can never finish."
+          : "That is enough for Flap to launch the token when the last ticket sells."}
       </p>
       <button disabled={status.busy || !account || raise < 2.5}>{account ? "Create the sale" : "Connect a wallet first"}</button>
       <StatusLine status={status} />

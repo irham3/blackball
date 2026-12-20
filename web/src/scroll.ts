@@ -21,3 +21,19 @@ export function useSmoothScroll() {
     };
   }, []);
 }
+
+/** Scroll triggers are measured in pixels, so measure again whenever content above them changes height. */
+export function useScrollRefresh() {
+  useEffect(() => {
+    let timer = 0;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+    });
+    observer.observe(document.querySelector("main")!);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+}

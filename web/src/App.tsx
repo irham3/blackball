@@ -6,7 +6,7 @@ import { Crowd } from "./Crowd.tsx";
 import { HowItWorks, Limits } from "./HowItWorks.tsx";
 import { SalePanel } from "./SalePanel.tsx";
 import { Timeline } from "./Timeline.tsx";
-import { useSmoothScroll } from "./scroll.ts";
+import { useScrollRefresh, useSmoothScroll } from "./scroll.ts";
 import { useSale } from "./useSale.ts";
 
 // The identity library is heavy, so the practice round arrives after the headline.
@@ -26,6 +26,7 @@ export function App() {
   const address = selected ?? sales[0];
   const { sale, error, refresh } = useSale(address, account);
   useSmoothScroll();
+  useScrollRefresh();
 
   const loadSales = useCallback(() => {
     if (FACTORY === zeroAddress) return;
@@ -130,9 +131,16 @@ export function App() {
                 {error && (
                   <div className="notice" role="alert">
                     <p className="warning">{error}</p>
-                    <button className="quiet" onClick={() => void refresh()}>
-                      Try again
-                    </button>
+                    <div className="actions">
+                      <button className="quiet" onClick={() => void refresh()}>
+                        Try again
+                      </button>
+                      {selected && sales[0] && selected !== sales[0] && (
+                        <button className="quiet" onClick={() => open(sales[0]!)}>
+                          Show the latest sale
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
                 {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
@@ -149,7 +157,8 @@ export function App() {
                   </div>
                 )}
                 {sales.length > 0 && (
-                  <nav aria-label="Sales">
+                  <nav aria-label="Recent sales">
+                    <p className="muted">Recent sales, newest first</p>
                     <ul>
                       {sales.map((item) => (
                         <li key={item}>
