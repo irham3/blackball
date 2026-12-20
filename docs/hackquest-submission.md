@@ -1,6 +1,6 @@
 # HackQuest form text
 
-Track: Flap (BNB Chain Privacy Hackathon). Fill the links after they exist and check the form's own field limits.
+Track: Flap (BNB Chain Privacy Hackathon).
 
 **Project name:** Blackball
 
@@ -12,13 +12,13 @@ A creator sells a fixed number of same-priced tickets. The last ticket launches 
 
 Each payout request opens a veto window. A backer proves in zero knowledge (Semaphore) that they hold a ticket and have not voted on this payout yet, and a relayer sends the proof so their wallet never appears. If enough tickets veto, the money is split between the backers. Otherwise it goes to the creator.
 
-**Why privacy matters here:** a backer who objects in public can be shut out of the next launch or harassed by the creator. With a private veto they can say no and keep the relationship.
+**Why privacy matters here:** a backer who objects in public can be left out of the next sale. A private veto lets them say no without putting their name on it.
 
 **What is private and what is not:** only the link between a veto and a ticket is hidden. Buyers, amounts paid, veto counts and outcomes are public. In a ten ticket sale you hide among ten.
 
 **Built with:** Solidity, Flap Pool Launch (LauncherFactory and Launcher, spec lf-v1), Semaphore v4, Foundry fork tests against the live Portal, React, viem.
 
-**Status:** testnet prototype, not audited. Flap has to audit and enable a factory before it can run on mainnet.
+**Status:** testnet prototype, not audited, not yet deployed to the public testnet. Flap has to audit and enable a factory before it can run on mainnet.
 
 ## Links
 

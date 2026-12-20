@@ -1,21 +1,39 @@
-# Blackball
+<img src="web/public/brand/lockup-light.svg" alt="Blackball" height="56">
 
 Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
 
-A creator sells fixed-price tickets through a Flap Pool Launch Launcher. The last ticket launches the token. From then on the creator's share of the trade tax sits in the contract, and every time the creator asks for it, any ticket holder can drop a black ball: a zero-knowledge proof that says "I hold a ticket" and nothing about which one. Enough black balls and the money is split between the backers instead.
+## The problem
 
-Built for the Flap track of the BNB Chain Privacy Hackathon. BSC testnet only.
+A token creator collects trade tax. Backers who think the money is being misused have two choices: sell, or complain in public under a wallet the creator can see. A public objection can get you left out of the next sale. Blackball gives backers a veto that carries no name.
+
+![The Blackball web app: headline on the left, a practice round with ten ivory balls on the right](docs/screenshot-desktop.png)
+
+## Try it
+
+Open https://blackball-seven.vercel.app and press **Drop my black ball**. Your browser builds a real Semaphore proof for a ticket in a group of ten and checks it. No wallet is needed. Press **Try to veto twice** to see the repeated nullifier a contract would refuse.
 
 ## How it works
 
+```mermaid
+flowchart LR
+  B[Backers buy equal tickets] -->|last ticket| F[Flap Pool Launch creates the token]
+  F -->|trade tax| L[Launcher contract holds it]
+  C[Creator requests a payout] --> L
+  B -->|zero-knowledge veto via relayer| L
+  L -->|below the line| C
+  L -->|line reached| B
+```
+
 1. `Portal.newLauncher(factory, config)` creates a sale: ticket price, ticket count, veto share (10 to 50% of tickets), sale length, veto window.
 2. `buyTicket(commitment)` takes one ticket and adds its [Semaphore](https://semaphore.pse.dev) identity commitment to the sale's group.
-3. The last ticket calls `launchTaxTokenV2` on the live [Flap Pool Launch Portal](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch): the whole raise and 50% of supply seed the pool, LP is burned, ticket holders claim the other 50%. An unfilled sale refunds in full.
+3. The last ticket calls `launchTaxTokenV2` on the [Flap Pool Launch Portal](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch): the whole raise and 50% of supply seed the pool, the LP is burned, ticket holders claim the other 50%. An unfilled sale refunds in full.
 4. 80% of the 3% buy and sell tax is paid to the Launcher as BNB. `requestPayout()` snapshots it and opens the veto window.
-5. `veto(id, proof)` counts one Semaphore proof. The proof's scope is this payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
+5. `veto(id, proof)` counts one Semaphore proof. Its scope is this payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
 6. `settle(id)` sends the payout to the creator, or splits it per ticket if vetoed.
 
-## Privacy boundary
+The ticket secret comes from a wallet signature over the sale address, so it can be rebuilt on any device. The proof is made in the browser.
+
+## Privacy limits
 
 | Hidden | Public |
 |---|---|
@@ -23,8 +41,6 @@ Built for the Flap track of the BNB Chain Privacy Hackathon. BSC testnet only.
 | | How many vetoes each payout has, and the outcome |
 
 The ticket secret is derived from a wallet signature over the sale address, so it can be rebuilt on any device and nothing has to be backed up. The proof is made in the browser.
-
-## Limits
 
 - The crowd you hide in is the set of ticket holders. With ten tickets it is ten. If every ticket vetoes, nothing is hidden.
 - Sending a veto from your ticket wallet identifies you. The relayer avoids that and keeps no logs, but it sees your IP address.
@@ -35,6 +51,17 @@ The ticket secret is derived from a wallet signature over the sale address, so i
 - Flap requires about 1,500 USD of BNB in the pool to launch, 2.5 BNB at the Portal's current price. A smaller sale can never finish, and if the BNB price falls during a sale the last ticket can revert until the deadline; refunds still work.
 - Not audited. On mainnet Flap has to audit and enable a launcher factory first, so this runs on testnet only.
 - The browser downloads Semaphore's proving files from the public `snark-artifacts` CDN.
+
+## What is real and what is not
+
+| Part | State |
+|---|---|
+| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs |
+| Practice round on the website | Real proof and verification in your browser; no chain transaction |
+| Sales on the website | None yet: the contracts are not deployed to the public testnet |
+| Veto relayer | Deployed with the web app, not configured until the contracts are |
+| Audit | None |
+| Mainnet | Not possible until Flap audits and enables the factory |
 
 ## Run it
 
@@ -91,11 +118,11 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 | `contracts/src/flap/` | Flap's base contracts, unchanged, from [FlapPoolLaunchVaultExample](https://github.com/flap-sh/FlapPoolLaunchVaultExample) at `29334f6` (MIT) |
 | `web/` | React app and relayer |
 
-## Deployed
+## Addresses
 
 App: https://blackball-seven.vercel.app
 
-Contracts are not on the public testnet yet. Their addresses and transaction links go here.
+Contracts are not on the public testnet yet.
 
 ## License
 
