@@ -6,11 +6,11 @@ Blackball lets the backers of a Flap token launch block the creator's tax payout
 
 A token creator collects trade tax. Backers who think the money is being misused have two choices: sell, or complain in public under a wallet the creator can see. A public objection can get you left out of the next sale. Blackball gives backers a veto that carries no name.
 
-![The Blackball web app: headline on the left, a practice round with ten ivory balls on the right](docs/screenshot-desktop.png)
+![The Blackball web app: a timeline of the creator's actions on the left, the headline beside it](docs/screenshot-desktop.png)
 
 ## Try it
 
-Open https://blackball-seven.vercel.app and press **Drop my black ball**. Your browser builds a real Semaphore proof for a ticket in a group of ten and checks it. No wallet is needed. Press **Try to veto twice** to see the repeated nullifier a contract would refuse.
+Open https://blackball-seven.vercel.app and press **Drop my black ball**. Your browser builds a real Semaphore proof for a ticket in a group of ten and checks it. No wallet is needed. Move the slider to add other vetoes, and switch to **What the creator sees** to check that your ticket can no longer be picked out. Press **Try to veto twice** to see the repeated nullifier a contract would refuse.
 
 ## How it works
 
