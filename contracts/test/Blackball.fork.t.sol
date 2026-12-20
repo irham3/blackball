@@ -90,6 +90,12 @@ contract BlackballForkTest is Test {
         launcher.veto(1, p0);
         launcher.veto(1, _prove(launcher, 1, 1, commitments));
         vm.stopPrank();
+        // What the web app and relayer rely on.
+        assertEq(launcher.getSpentNullifiers(1).length, 2);
+        assertEq(launcher.getSpentNullifiers(1)[0], p0.nullifier);
+        assertTrue(factory.isLauncher(address(launcher)));
+        assertFalse(factory.isLauncher(address(this)));
+        assertEq(factory.latestLaunchers(20)[0], address(launcher));
 
         vm.warp(vm.getBlockTimestamp() + WINDOW);
         launcher.settle(1);
