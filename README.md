@@ -41,7 +41,7 @@ The ticket secret is derived from a wallet signature over the sale address, so i
 Needs Foundry, Node 22.18 or later, and git.
 
 ```bash
-git clone --recurse-submodules <this repo> && cd blackball
+git clone --recurse-submodules https://github.com/irham3/blackball && cd blackball
 ```
 
 Contracts and fork tests (they run against the real Portal on BSC testnet):
@@ -93,7 +93,9 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 
 ## Deployed
 
-Not yet deployed to the public testnet. Addresses and transaction links go here.
+App: https://blackball-seven.vercel.app
+
+Contracts are not on the public testnet yet. Their addresses and transaction links go here.
 
 ## License
 

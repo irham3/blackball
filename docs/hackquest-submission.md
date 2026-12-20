@@ -24,8 +24,8 @@ Each payout request opens a veto window. A backer proves in zero knowledge (Sema
 
 | Field | Value |
 |---|---|
-| Codebase | |
-| App | |
+| Codebase | https://github.com/irham3/blackball |
+| App | https://blackball-seven.vercel.app |
 | X post | |
 | Video pitch | |
 | Contracts (BSC testnet) | |
