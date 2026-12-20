@@ -52,12 +52,15 @@ The ticket secret is derived from a wallet signature over the sale address, so i
 - Not audited. On mainnet Flap has to audit and enable a launcher factory first, so this runs on testnet only.
 - The browser downloads Semaphore's proving files from the public `snark-artifacts` CDN.
 
+![A sale in the web app after a blocked payout, on a local fork of BSC testnet](docs/screenshot-sale.jpg)
+
 ## What is real and what is not
 
 | Part | State |
 |---|---|
 | Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs |
 | Practice round on the website | Real proof and verification in your browser; no chain transaction |
+| Full sale through the web app | Run on a local fork of BSC testnet: create, buy, launch, payout request, three relayed vetoes, settle, claim |
 | Sales on the website | None yet: the contracts are not deployed to the public testnet |
 | Veto relayer | Deployed with the web app, not configured until the contracts are |
 | Audit | None |
