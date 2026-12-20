@@ -6,7 +6,7 @@ Target length 2:30. Record the app on BSC testnet with a browser wallet. Keep th
 
 | Time | On screen | Voice |
 |---|---|---|
-| 0:00 | The practice round: a black ball drops into the tray | "This creator just asked for the tax money. Three backers said no, and the creator will never know which three." |
+| 0:00 | Scroll to the practice round: a black ball drops into the tray | "This creator just asked for the tax money. Three backers said no, and the creator will never know which three." |
 | 0:15 | Page headline, then scroll "How the veto works" | "Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them." |
 | 0:30 | Open a sale, then BscScan of the launch transaction | "A sale is ten tickets at the same price. The last ticket launches the token on Flap Pool Launch in that same transaction. The raise goes into the pool and the LP is burned." |
 | 0:55 | Buy a ticket, sign message | "Each ticket registers a Semaphore identity. The secret comes from a wallet signature and never leaves the browser." |
@@ -23,5 +23,3 @@ Target length 2:30. Record the app on BSC testnet with a browser wallet. Keep th
 > Fixed-price tickets, launch on Flap Pool Launch, anonymous veto with Semaphore. BSC testnet.
 >
 > [video] [app] [repo] @flapdotsh @BNBCHAIN #BNBChain
-
-Check the two handles on X before posting.

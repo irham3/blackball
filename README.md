@@ -2,57 +2,63 @@
 
 Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
 
-## The problem
+[![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
-A token creator collects trade tax. Backers who think the money is being misused have two choices: sell, or complain in public under a wallet the creator can see. A public objection can get you left out of the next sale. Blackball gives backers a veto that carries no name.
+**Live app:** https://blackball-seven.vercel.app · **Video:** not recorded yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
 ![The Blackball web app: a timeline of the creator's actions on the left, the headline beside it](docs/screenshot-desktop.png)
 
+## The problem
+
+A token creator collects trade tax. Backers who think the money is being misused can sell, or they can complain in public under a wallet the creator can see, and risk being left out of the next sale. Blackball gives them a veto that carries no name.
+
 ## Try it
 
-Open https://blackball-seven.vercel.app and press **Drop my black ball**. Your browser builds a real Semaphore proof for a ticket in a group of ten and checks it. No wallet is needed. Move the slider to add other vetoes, and switch to **What the creator sees** to check that your ticket can no longer be picked out. Press **Try to veto twice** to see the repeated nullifier a contract would refuse.
+Open the [live app](https://blackball-seven.vercel.app), scroll to **Practice round** and press **Drop my black ball**. Your browser builds a real Semaphore proof for one ticket in a group of ten and checks it. No wallet is needed. The slider adds other vetoes, and **What the creator sees** shows that your ticket can no longer be picked out.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  B[Backers buy equal tickets] -->|last ticket| F[Flap Pool Launch creates the token]
-  F -->|trade tax| L[Launcher contract holds it]
-  C[Creator requests a payout] --> L
-  B -->|zero-knowledge veto via relayer| L
-  L -->|below the line| C
-  L -->|line reached| B
+sequenceDiagram
+  participant C as Creator
+  participant B as Backer
+  participant L as Launcher contract
+  participant F as Flap Portal
+  participant R as Relayer
+  C->>F: newLauncher(factory, config)
+  F->>L: create the sale
+  B->>L: buyTicket(commitment)
+  L->>F: last ticket: launchTaxTokenV2
+  F-->>L: 80% of the 3% trade tax, in BNB
+  C->>L: requestPayout()
+  B->>R: zero-knowledge proof, no wallet
+  R->>L: veto(id, proof)
+  L->>L: settle(id)
+  alt vetoes reach the line
+    L-->>B: payout split per ticket, claimed by holders
+  else below the line
+    L-->>C: payout to the creator
+  end
 ```
 
-1. `Portal.newLauncher(factory, config)` creates a sale: ticket price, ticket count, veto share (10 to 50% of tickets), sale length, veto window.
-2. `buyTicket(commitment)` takes one ticket and adds its [Semaphore](https://semaphore.pse.dev) identity commitment to the sale's group.
-3. The last ticket calls `launchTaxTokenV2` on the [Flap Pool Launch Portal](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch): the whole raise and 50% of supply seed the pool, the LP is burned, ticket holders claim the other 50%. An unfilled sale refunds in full.
-4. 80% of the 3% buy and sell tax is paid to the Launcher as BNB. `requestPayout()` snapshots it and opens the veto window.
-5. `veto(id, proof)` counts one Semaphore proof. Its scope is this payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
-6. `settle(id)` sends the payout to the creator, or splits it per ticket if vetoed.
+1. A creator opens a sale: ticket price, ticket count, veto share (10 to 50% of tickets), sale length and veto window.
+2. Each ticket adds one [Semaphore](https://semaphore.pse.dev) identity commitment to the sale's group.
+3. The last ticket launches the token on [Flap Pool Launch](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch) in the same transaction. The whole raise and half the supply seed the pool, the LP is burned, and ticket holders claim the other half. An unfilled sale refunds in full.
+4. The creator can only ask for the tax. Asking opens the veto window.
+5. A veto is a proof that says "I hold a ticket and have not voted on this payout". Its scope is the payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
+6. `settle` sends the money to the creator, or splits it between tickets if vetoed.
 
-The ticket secret comes from a wallet signature over the sale address, so it can be rebuilt on any device. The proof is made in the browser.
+## What an observer sees
 
-## Privacy limits
+| | Objecting in public | Vetoing on Blackball |
+|---|---|---|
+| Who objected | Your wallet | One of the ticket holders |
+| Which ticket | Known | Not in the proof |
+| Who sent the transaction | You | The relayer |
+| Who bought tickets, and what they paid | Public | Public |
+| How many objected, and the result | Visible | Public |
 
-| Hidden | Public |
-|---|---|
-| Which ticket, and so which wallet, sent a veto | Who bought tickets and what they paid |
-| | How many vetoes each payout has, and the outcome |
-
-The ticket secret is derived from a wallet signature over the sale address, so it can be rebuilt on any device and nothing has to be backed up. The proof is made in the browser.
-
-- The crowd you hide in is the set of ticket holders. With ten tickets it is ten. If every ticket vetoes, nothing is hidden.
-- Sending a veto from your ticket wallet identifies you. The relayer avoids that and keeps no logs, but it sees your IP address.
-- Your RPC node sees which address your browser asks about, along with your IP. It learns your veto only when the veto is public.
-- A creator can buy tickets to raise the number of vetoes needed. That money goes into the pool like anyone else's.
-- If the creator never asks for a payout, the tax stays in the contract.
-- Wallets whose signatures change between calls (some smart and MPC wallets) cannot rebuild the ticket secret and therefore cannot veto.
-- Flap requires about 1,500 USD of BNB in the pool to launch, 2.5 BNB at the Portal's current price. A smaller sale can never finish, and if the BNB price falls during a sale the last ticket can revert until the deadline; refunds still work.
-- Not audited. On mainnet Flap has to audit and enable a launcher factory first, so this runs on testnet only.
-- The browser downloads Semaphore's proving files from the public `snark-artifacts` CDN.
-
-![A sale in the web app after a blocked payout, on a local fork of BSC testnet](docs/screenshot-sale.jpg)
+The limits matter. With ten tickets you hide among ten, and if every ticket vetoes, nothing is hidden. The relayer sees your IP address. The full list is in the [threat model](THREAT-MODEL.md).
 
 ## What is real and what is not
 
@@ -66,13 +72,27 @@ The ticket secret is derived from a wallet signature over the sale address, so i
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
 
+![A sale in the web app after a blocked payout, on a local fork of BSC testnet](docs/screenshot-sale.jpg)
+
 ## Run it
 
 Needs Foundry, Node 22.18 or later, and git.
 
+The web app with its practice round, in three commands:
+
 ```bash
-git clone --recurse-submodules https://github.com/irham3/blackball && cd blackball
+git clone --recurse-submodules https://github.com/irham3/blackball
 ```
+
+```bash
+npm install --prefix blackball/web
+```
+
+```bash
+npm run dev --prefix blackball/web
+```
+
+The rest of this section covers the contracts and a full sale. Start each command from the repository folder.
 
 Contracts and fork tests (they run against the real Portal on BSC testnet):
 
@@ -123,10 +143,17 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 
 ## Addresses
 
-App: https://blackball-seven.vercel.app
+| What | Address (BSC testnet, chain 97) |
+|---|---|
+| Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
+| Blackball factory | Not deployed to the public testnet yet |
 
-Contracts are not on the public testnet yet.
+There are no public transaction hashes yet. The end-to-end run above was on a local fork.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a problem.
 
 ## License
 
-MIT
+[MIT](LICENSE)
