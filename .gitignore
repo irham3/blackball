@@ -1,0 +1,19 @@
+graphify-out/
+
+# build output
+out/
+cache/
+broadcast/
+node_modules/
+dist/
+graphify-out/
+.env
+.env.*
+!.env.example
+
+# local tooling
+.agents/
+.claude/
+.irham-workflow/
+AGENTS.md
+CLAUDE.md
