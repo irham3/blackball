@@ -99,7 +99,7 @@ export function App() {
         </div>
 
         <div id="sales" className="sales">
-          {FACTORY === zeroAddress && <p className="warning">No factory is configured. Set VITE_FACTORY and rebuild.</p>}
+          {FACTORY === zeroAddress && <p className="warning">The contracts are not on BSC testnet yet, so there is no sale to open.</p>}
           {error && <p className="warning">{error}</p>}
           {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
           <aside>
