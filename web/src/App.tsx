@@ -1,12 +1,15 @@
-import Lenis from "lenis";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { isAddress, zeroAddress, type Address } from "viem";
-import { BallotBox } from "./BallotBox.tsx";
 import { connect, FACTORY, listSales } from "./chain.ts";
 import { CreateSale } from "./CreateSale.tsx";
+import { Crowd } from "./Crowd.tsx";
 import { HowItWorks, Limits } from "./HowItWorks.tsx";
 import { SalePanel } from "./SalePanel.tsx";
+import { useSmoothScroll } from "./scroll.ts";
 import { useSale } from "./useSale.ts";
+
+// The identity library is heavy, so the practice round arrives after the headline.
+const TryVeto = lazy(() => import("./TryVeto.tsx").then((module) => ({ default: module.TryVeto })));
 
 const saleFromUrl = () => {
   const value = new URLSearchParams(location.search).get("sale");
@@ -18,17 +21,29 @@ export function App() {
   const [connectError, setConnectError] = useState<string>();
   const [selected, setSelected] = useState(saleFromUrl);
   const [sales, setSales] = useState<readonly Address[]>([]);
-  const { sale, error, refresh } = useSale(selected ?? sales[0], account);
+  const [listFailed, setListFailed] = useState(false);
+  const address = selected ?? sales[0];
+  const { sale, error, refresh } = useSale(address, account);
+  useSmoothScroll();
 
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ autoRaf: true, anchors: true });
-    return () => lenis.destroy();
+  const loadSales = useCallback(() => {
+    if (FACTORY === zeroAddress) return;
+    listSales().then(
+      (found) => {
+        setSales(found);
+        setListFailed(false);
+      },
+      () => setListFailed(true),
+    );
   }, []);
 
+  useEffect(loadSales, [loadSales, selected]);
+
   useEffect(() => {
-    if (FACTORY !== zeroAddress) listSales().then(setSales, () => setSales([]));
-  }, [selected]);
+    const back = () => setSelected(saleFromUrl());
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
 
   useEffect(() => {
     window.ethereum?.on("accountsChanged", (accounts) => setAccount(accounts[0]));
@@ -39,8 +54,6 @@ export function App() {
     setSelected(address);
   }
 
-  const payout = sale?.payout && !sale.payout.settled ? sale.payout : undefined;
-
   return (
     <>
       <a className="skip" href="#main">
@@ -48,12 +61,13 @@ export function App() {
       </a>
       <header className="top">
         <a className="brand" href="/">
-          <span className="ball black" aria-hidden="true" />
+          <img src="/brand/mark.svg" alt="" width="28" height="28" />
           Blackball
         </a>
         <nav aria-label="Page">
           <a href="#how">How it works</a>
           <a href="#limits">What stays public</a>
+          <a href="#sales">Sales</a>
         </nav>
         <button
           className="quiet"
@@ -66,70 +80,97 @@ export function App() {
       </header>
       {connectError && !account && (
         <p className="status failed banner" role="alert">
-          {connectError}
+          {connectError} The practice round works without one.
         </p>
       )}
 
       <main id="main">
         <div className="hero">
-          <div>
-            <h1>Back a token launch. Veto its creator without showing your face.</h1>
-            <p>
-              Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning
-              who voted against them.
-            </p>
-            <div className="actions">
-              <a className="button" href="#sales">
-                See the sale
-              </a>
-              <a href="#how">How the veto works</a>
+          <Crowd />
+          <div className="hero-inner">
+            <div className="hero-copy">
+              <h1>Veto the creator. Stay one of the crowd.</h1>
+              <p>
+                Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone
+                learning who voted against them.
+              </p>
+              <div className="actions">
+                <a className="button" href="#try">
+                  Try a practice veto
+                </a>
+                <a href="https://github.com/irham3/blackball">Read the code</a>
+              </div>
             </div>
+            <Suspense fallback={<div id="try" className="try try-wait" />}>
+              <TryVeto />
+            </Suspense>
           </div>
-          <BallotBox
-            total={sale?.ticketCount ?? 30}
-            sold={sale?.sold ?? 30}
-            vetoes={sale ? (payout?.vetoes ?? 0) : 9}
-            needed={sale?.vetoesNeeded ?? 9}
-            caption={
-              sale
-                ? `${sale.name}: ${sale.sold} of ${sale.ticketCount} tickets sold${payout ? `, ${payout.vetoes} black balls of ${sale.vetoesNeeded} needed` : ""}.`
-                : "An example: 30 tickets, 9 black balls block the payout. Which tickets dropped them is unknown."
-            }
-          />
-        </div>
-
-        <div id="sales" className="sales">
-          {FACTORY === zeroAddress && <p className="warning">The contracts are not on BSC testnet yet, so there is no sale to open.</p>}
-          {error && <p className="warning">{error}</p>}
-          {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
-          <aside>
-            {sales.length > 0 && (
-              <nav aria-label="Sales">
-                <h2>Sales</h2>
-                <ul>
-                  {sales.map((address) => (
-                    <li key={address}>
-                      <button
-                        className="link"
-                        aria-current={address === sale?.address ? "true" : undefined}
-                        onClick={() => open(address)}
-                      >
-                        {address.slice(0, 8)}…{address.slice(-6)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
-            <CreateSale account={account} onCreated={open} />
-          </aside>
         </div>
 
         <HowItWorks />
+
+        <section id="sales" aria-labelledby="sales-title">
+          <h2 id="sales-title">Sales</h2>
+          {FACTORY === zeroAddress ? (
+            <div className="notice">
+              <h3>No live sale yet</h3>
+              <p>
+                The contracts pass their tests against Flap's Portal on a fork of BSC testnet. They are not deployed to
+                the public testnet, so there is nothing to buy here yet.
+              </p>
+            </div>
+          ) : (
+            <div className="sales">
+              <div>
+                {error && (
+                  <div className="notice" role="alert">
+                    <p className="warning">{error}</p>
+                    <button className="quiet" onClick={() => void refresh()}>
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
+                {!sale && !error && address && <div className="skeleton" role="status" aria-label="Reading the sale" />}
+                {!address && !listFailed && <p className="notice">No sales yet. Create the first one.</p>}
+              </div>
+              <aside>
+                {listFailed && (
+                  <div className="notice" role="alert">
+                    <p className="warning">Could not read the list of sales.</p>
+                    <button className="quiet" onClick={loadSales}>
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {sales.length > 0 && (
+                  <nav aria-label="Sales">
+                    <ul>
+                      {sales.map((item) => (
+                        <li key={item}>
+                          <button
+                            className="link"
+                            aria-current={item === sale?.address ? "true" : undefined}
+                            onClick={() => open(item)}
+                          >
+                            {item.slice(0, 8)}…{item.slice(-6)}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
+                )}
+                <CreateSale account={account} onCreated={open} />
+              </aside>
+            </div>
+          )}
+        </section>
+
         <Limits />
       </main>
 
       <footer>
+        <img src="/brand/lockup-dark.svg" alt="Blackball" width="137" height="32" />
         <p>Built on Flap Pool Launch and Semaphore. BSC testnet, chain 97. Test tokens have no value.</p>
       </footer>
     </>

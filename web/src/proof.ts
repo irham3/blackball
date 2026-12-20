@@ -21,6 +21,13 @@ export async function proveVeto(identity: Identity, commitments: readonly bigint
   return decodeProof(JSON.stringify(proof));
 }
 
+/** Checks a proof in the browser, against the same verification key the contract uses. */
+export async function verifyVeto(proof: VetoProof): Promise<boolean> {
+  const { verifyProof } = await import("@semaphore-protocol/proof");
+  const json = JSON.parse(encodeProof(proof)) as Parameters<typeof verifyProof>[0];
+  return verifyProof({ ...json, merkleTreeDepth: Number(proof.merkleTreeDepth) });
+}
+
 /** Reads a proof from its JSON form, as sent to the relayer or pasted from another device. */
 export function decodeProof(json: string): VetoProof {
   const raw = JSON.parse(json) as Record<string, unknown>;
