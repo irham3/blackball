@@ -29,7 +29,7 @@ sequenceDiagram
   F->>L: create the sale
   B->>L: buyTicket(commitment)
   L->>F: last ticket: launchTaxTokenV2
-  F-->>L: 80% of the 3% trade tax, in BNB
+  F-->>L: 80% of the 3% trade tax
   C->>L: requestPayout()
   B->>R: zero-knowledge proof, no wallet
   R->>L: veto(id, proof)
@@ -41,7 +41,7 @@ sequenceDiagram
   end
 ```
 
-1. A creator opens a sale: ticket price, ticket count, veto share (10 to 50% of tickets), sale length and veto window.
+1. A creator opens a sale: BNB or a dollar token that Flap accepts, ticket price, ticket count, veto share (10 to 50% of tickets), sale length and veto window.
 2. Each ticket adds one [Semaphore](https://semaphore.pse.dev) identity commitment to the sale's group.
 3. The last ticket launches the token on [Flap Pool Launch](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch) in the same transaction. The whole raise and half the supply seed the pool, the LP is burned, and ticket holders claim the other half. An unfilled sale refunds in full.
 4. The creator can only ask for the tax. Asking opens the veto window.
@@ -64,9 +64,10 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 
 | Part | State |
 |---|---|
-| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs |
+| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
 | Practice round on the website | Real proof and verification in your browser; no chain transaction |
-| Full sale through the web app | Run on a local fork of BSC testnet: create, buy, launch, payout request, three relayed vetoes, settle, claim |
+| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim |
+| Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | `npm run demo:fork` runs a ten-ticket sale on a local fork with real router trades, three proofs sent by the relayer code, and a blocked payout |
 | Sales on the website | None yet: the contracts are not deployed to the public testnet |
 | Veto relayer | Deployed with the web app, not configured until the contracts are |
@@ -115,13 +116,13 @@ cd web && npm install && cp .env.example .env.local && npm run dev
 
 The veto relayer runs beside it with `npm run relayer` (set `FACTORY`, `RPC_URL` and a throwaway testnet `RELAYER_KEY`).
 
-### Run a whole sale without testnet funds
+### Rehearse the deployment without testnet funds
 
 ```bash
 cd web && npm install && npm run demo:fork
 ```
 
-This starts a local fork of BSC testnet and deploys the contracts there. It opens a sale through Flap's Portal, sells ten tickets, launches the token and trades on the router until tax arrives. Three backers then veto through the relayer code, and the payout is split between the tickets. It takes about a minute, uses keys made for that run, and stops with an error if any step is wrong.
+This starts a local fork of BSC testnet, deploys the contracts there and runs a whole sale through Flap's Portal. Ten tickets sell, the token launches, and router trades produce tax. Three backers veto through the relayer code, then the payout is split between the tickets. It takes about two minutes, uses keys made for that run, and stops with an error if any step is wrong. The deployer starts with 0.1 tBNB, the same budget the public run asks for, and spends about 0.075.
 
 ### Use the web app on a local fork
 
@@ -135,11 +136,21 @@ Anvil's well-known dev accounts carry EIP-7702 delegations on the real testnet t
 
 ### Deploy to BSC testnet
 
+Put a throwaway key with at least 0.1 tBNB in `contracts/.env` as `DEPLOYER_KEY=0x...`, then:
+
+```bash
+cd web && npm run deploy:testnet
+```
+
+It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and leaves a second sale open for visitors. The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, run it again: it reuses the factory it already deployed.
+
+To deploy the contracts alone with a keystore:
+
 ```bash
 cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url https://bsc-testnet-rpc.publicnode.com --account <keystore> --broadcast
 ```
 
-`MIN_VETO_WINDOW` is the shortest veto window a creator may pick, in seconds. Leave it unset for three days; 600 is for demos. Put the printed factory address in `VITE_FACTORY` and `FACTORY`.
+`MIN_VETO_WINDOW` is the shortest veto window a creator may pick, in seconds. Leave it unset for three days; 600 is for demos.
 
 ## Layout
 
@@ -155,6 +166,7 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 | What | Address (BSC testnet, chain 97) |
 |---|---|
 | Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
+| Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
 | Blackball factory | Not deployed to the public testnet yet |
 
 There are no public transaction hashes yet. The end-to-end run above was on a local fork.

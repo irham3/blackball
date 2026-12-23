@@ -33,6 +33,7 @@ It does not hide who bought tickets, what they paid, when vetoes arrived, how ma
 | A relayer changes a proof | Verification fails; it can only delay or refuse to send |
 | Someone registers your pending commitment first | The app moves on to your next unused secret |
 | A sale never fills | Buyers take a full refund after the deadline |
+| A sale in a worthless token | The contract accepts only tokens Flap's Portal launches against |
 | The creator never asks for a payout | The tax stays in the contract. There is no way out for it today |
 
 ## Trusted
@@ -43,4 +44,4 @@ It does not hide who bought tickets, what they paid, when vetoes arrived, how ma
 
 ## Not done
 
-No audit, no rate limit on the relayer, and no Content-Security-Policy on the site.
+No audit, and no rate limit on the relayer.
