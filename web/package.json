@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "relayer": "node scripts/relayer.ts",
-    "demo:fork": "node scripts/fork-demo.ts",
+    "demo:fork": "node scripts/demo.ts fork",
+    "deploy:testnet": "node --env-file=../contracts/.env scripts/demo.ts testnet",
     "abi": "node scripts/abi.mjs",
     "test": "node --test test/*.test.ts",
     "lint": "eslint . --max-warnings 0",
