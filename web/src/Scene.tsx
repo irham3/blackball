@@ -1,7 +1,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pea, still } from "./shared.tsx";
 import type { Choice, World } from "./world.ts";
 
@@ -55,6 +55,11 @@ export function Scene() {
       world.current = undefined;
     };
   }, []);
+
+  // Only now are the labels laid out and measurable.
+  useLayoutEffect(() => {
+    if (live) world.current?.settle();
+  }, [live]);
 
   useGSAP(
     () => {
@@ -134,8 +139,8 @@ export function Scene() {
               <span className="right">Nobody learns how you voted</span>
             </h1>
             <p className="lead">
-              For people who buy new tokens on the launch site Flap. The creator has to ask for the trading tax, and
-              buyers can refuse in a secret vote.
+              For buyers of new tokens on the launch site Flap. The creator has to ask for the trade tax, and buyers
+              can refuse.
             </p>
             <div className="act" aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>

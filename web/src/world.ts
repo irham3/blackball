@@ -332,11 +332,11 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
     } else {
       const far = Math.max(1, 0.62 / camera.aspect);
       eye.set(0, 6.4 + k * 9.6, 15.4 * far - k * 2.6);
-      at.set(0, 1.5 - k * 0.9, k * 1.35);
+      at.set(0, 1.62 - k * 1.02, k * 1.35);
     }
     eye.y += (3.6 - eye.y) * station * (wide ? 0.8 : 0.3);
     if (!wide) at.y += station * 0.6;
-    else if (H < 560) at.y -= station * 0.75;
+    else if (H < 560) at.y -= 0.4 + station * 0.35;
     const x = (wide ? Math.min(1, travel.i) : travel.i) * spacing;
     eye.x += x;
     at.x += x;
@@ -354,6 +354,7 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
     pin(tags.ivory, -cupX, -0.05, CUP_Z + 0.45);
     pin(tags.black, cupX, -0.05, CUP_Z + 0.45);
     if (coinsTo === shareAt) pin(tags.payout, 3.75, 0.15, 4.1);
+    else if (wide && H < 560) pin(tags.payout, cupX + 2.45, 0.8, 0.45);
     else pin(tags.payout, cupX + (wide ? 0.55 : 0), wide ? 1.4 : 1.5, 0.45);
   }
 
@@ -361,7 +362,9 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
   const lift = new T.Vector3();
   function frame(ms: number) {
     raf = requestAnimationFrame(frame);
-    if (!visible) return;
+    if (visible) advance(ms);
+  }
+  function advance(ms: number) {
     const dt = Math.min(0.033, (ms - last) / 1000 || 0.016), time = still ? 0 : ms / 1000;
     last = ms;
     if (still && !dirty) return;
@@ -414,16 +417,19 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
     plunger.position.y = 0.58 - ring3 * 0.09;
     dome.rotation.z = ring3 * Math.sin(ms * 0.09) * 0.03;
 
-    aim();
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3);
+    // On a phone the text sits on this light, so it stays faint.
+    pane.opacity = (still ? 0.9 : 0.86 + Math.sin(time * 0.5) * 0.08) * (wide ? 1 : 0.3);
+    draw();
+  }
+  function draw() {
+    aim();
     if (!wide) greenWindow.position.x = Math.max(spacing, at.x);
     camera.position.copy(eye).add(lift.set(pointer.x * 0.35, -pointer.y * 0.2, 0));
     camera.lookAt(at);
     sun.position.set(at.x - 5, 9.5, 8);
     sun.target.position.set(at.x, 0, 0);
-    // On a phone the text sits on this light, so it stays faint.
-    pane.opacity = (still ? 0.9 : 0.86 + Math.sin(time * 0.5) * 0.08) * (wide ? 1 : 0.3);
     camera.updateMatrixWorld();
     pinTags();
     renderer.render(scene, camera);
@@ -515,13 +521,18 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
   coins.forEach((m, i) => m.position.copy(stackAt(i) as T.Vector3));
   const ro = new ResizeObserver(() => {
     resize();
-    renderer.render(scene, camera);
+    draw();
   });
   ro.observe(canvas);
   raf = requestAnimationFrame(frame);
 
   return {
     travel,
+    /** Draws the first picture and puts the buttons on it at once: a browser may hold back animation frames for a while. */
+    settle: () => {
+      dirty = true;
+      advance(performance.now());
+    },
     drop,
     reset,
     nudge,
