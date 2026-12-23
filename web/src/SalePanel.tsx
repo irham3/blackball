@@ -93,9 +93,9 @@ export function SalePanel({ sale, account, refresh }: Props) {
   return (
     <section className="sale" aria-labelledby="sale-title">
       <header>
-        <h3 id="sale-title">
+        <h2 id="sale-title">
           {sale.name} <span className="muted">{sale.symbol}</span>
-        </h3>
+        </h2>
         <p className="muted">
           Sale <a href={explorer(sale.address)}>{short(sale.address)}</a> by {short(sale.creator)}
           {sale.launched && (
@@ -114,7 +114,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
       <BallotBox
         total={sale.ticketCount}
         sold={sale.sold}
-        vetoes={open?.vetoes ?? 0}
+        vetoes={(open ?? last)?.vetoes ?? 0}
         needed={sale.vetoesNeeded}
         caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${balls(open.vetoes)} of ${sale.vetoesNeeded} needed` : ""}.`}
       />
@@ -159,7 +159,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
 
       {account && !sale.launched && !expired && !full && (
         <div className="actions">
-          <button disabled={status.busy} onClick={() => run("Buying a ticket", buy)}>
+          <button className="slip dark" disabled={status.busy} onClick={() => run("Buying a ticket", buy)}>
             Buy a ticket for {money(sale.ticketPrice)}
           </button>
           <p className="muted">
@@ -172,7 +172,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
 
       {account && expired && (sale.mine?.tickets ?? 0) > 0 && (
         <div className="actions">
-          <button disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
+          <button className="slip dark" disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
             Refund my tickets
           </button>
           <p className="muted">The sale did not fill in time.</p>
@@ -182,27 +182,27 @@ export function SalePanel({ sale, account, refresh }: Props) {
       {account && sale.launched && (
         <div className="actions">
           {(sale.mine?.tickets ?? 0) > 0 && !sale.mine?.tokensClaimed && (
-            <button className="quiet" disabled={status.busy} onClick={() => run("Claiming tokens", send("claimTokens"))}>
+            <button className="slip" disabled={status.busy} onClick={() => run("Claiming tokens", send("claimTokens"))}>
               Claim my tokens
             </button>
           )}
           {(sale.mine?.vetoShare ?? 0n) > 0n && (
-            <button disabled={status.busy} onClick={() => run("Claiming", send("claimVetoShare"))}>
+            <button className="slip dark" disabled={status.busy} onClick={() => run("Claiming", send("claimVetoShare"))}>
               Claim {money(sale.mine!.vetoShare)} from vetoed payouts
             </button>
           )}
           {sale.waitingTax && sale.waitingTax.amount > 0n && (
-            <button className="quiet" disabled={status.busy} onClick={() => run("Bringing in the tax", collectTax)}>
+            <button className="slip" disabled={status.busy} onClick={() => run("Bringing in the tax", collectTax)}>
               Bring in {money(sale.waitingTax.amount)} of trade tax
             </button>
           )}
           {isCreator && !open && sale.available > 0n && (
-            <button disabled={status.busy} onClick={() => run("Requesting payout", send("requestPayout"))}>
+            <button className="slip dark" disabled={status.busy} onClick={() => run("Requesting payout", send("requestPayout"))}>
               Request {money(sale.available)}
             </button>
           )}
           {isCreator && sale.creatorOwed > 0n && (
-            <button disabled={status.busy} onClick={() => run("Withdrawing", send("withdrawCreator"))}>
+            <button className="slip dark" disabled={status.busy} onClick={() => run("Withdrawing", send("withdrawCreator"))}>
               Withdraw {money(sale.creatorOwed)}
             </button>
           )}
@@ -211,9 +211,9 @@ export function SalePanel({ sale, account, refresh }: Props) {
 
       {open && (
         <div className="payout">
-          <h4>
+          <h3>
             Payout {open.id.toString()}: {money(open.amount)}
-          </h4>
+          </h3>
           <p>
             {open.vetoes >= sale.vetoesNeeded
               ? `${balls(open.vetoes)}: enough to block this payout.`
@@ -222,6 +222,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
           </p>
           {!votingOpen && account && (
             <button
+              className="slip dark"
               disabled={status.busy}
               onClick={() =>
                 run("Settling", async () =>
@@ -299,7 +300,7 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
   return (
     <div className="veto">
       {holds && (
-        <button disabled={status.busy} onClick={() => run("Building your proof", prove)}>
+        <button className="slip dark" disabled={status.busy} onClick={() => run("Building your proof", prove)}>
           Make a veto proof
         </button>
       )}
@@ -314,10 +315,10 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
         />
       </details>
       <div className="actions">
-        <button disabled={status.busy || !proof} onClick={() => run("Sending through the relayer", viaRelayer)}>
+        <button className="slip dark" disabled={status.busy || !proof} onClick={() => run("Sending through the relayer", viaRelayer)}>
           Send through the relayer
         </button>
-        <button className="quiet" disabled={status.busy || !proof || !account} onClick={() => run("Vetoing", fromWallet)}>
+        <button className="slip" disabled={status.busy || !proof || !account} onClick={() => run("Vetoing", fromWallet)}>
           Send from this wallet
         </button>
       </div>

@@ -3,33 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Blackball: anonymous creator vetoes for Flap token launches</title>
+    <title>Blackball: block a token creator's payout in a secret vote</title>
     <meta
       name="description"
-      content="Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them. BNB Smart Chain testnet."
+      content="Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote. The contract counts the votes and never learns who cast them. BNB Smart Chain testnet."
     />
-    <meta property="og:title" content="Blackball" />
+    <meta property="og:title" content="Blackball: block a token creator's payout in secret" />
     <meta
       property="og:description"
-      content="Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them."
+      content="Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote. The contract counts the votes and never learns who cast them. BNB Smart Chain testnet."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://blackball-seven.vercel.app/" />
     <meta property="og:image" content="https://blackball-seven.vercel.app/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Blackball: veto the creator, stay one of the crowd" />
+    <meta property="og:image:alt" content="A wooden ballot box, a white ball that pays the creator and a black ball that blocks the payout" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://blackball-seven.vercel.app/" />
-    <meta name="theme-color" content="#f3efe6" />
+    <meta name="theme-color" content="#571a10" />
     <link rel="icon" href="/brand/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script type="application/ld+json">
-      {"@context":"https://schema.org","@type":"WebApplication","name":"Blackball","url":"https://blackball-seven.vercel.app/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Anonymous payout vetoes for Flap token launches on BNB Smart Chain testnet."}
+      {"@context":"https://schema.org","@type":"WebApplication","name":"Blackball","url":"https://blackball-seven.vercel.app/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Secret votes on a token creator's payouts, for tokens launched on Flap on BNB Smart Chain testnet."}
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main class="plain">
+        <h1>Block a token creator's payout. Nobody learns how you voted</h1>
+        <p>Blackball is for people who buy new tokens on Flap. Trades in the token pay a tax into a contract. The creator has to ask for that money, and the buyers can refuse in a secret vote.</p>
+        <h2>How it works</h2>
+        <ol>
+          <li>Ten people buy equal tickets. Each registers a secret to vote with later. If the sale never fills, everyone gets their money back.</li>
+          <li>The last ticket launches the token on Flap in the same transaction, and everything raised goes into its trading pool.</li>
+          <li>Every trade pays a tax into the contract. When the creator asks for it, voting opens.</li>
+          <li>Three black balls out of ten block the payout, and the money is split between the tickets. With fewer, the creator is paid.</li>
+        </ol>
+        <h2>Who can read what</h2>
+        <p>Ticket buyers, prices, vote counts and results are public. Who voted to block is not recorded: a zero-knowledge proof shows that a ticket holder voted, without showing which one. The relayer and your RPC node can see your internet address.</p>
+        <h2>What works today</h2>
+        <p>The contracts and the app run a full sale on a local copy of BSC testnet, against Flap's own Portal. They are not deployed on the public testnet and have not been audited. Use test money only.</p>
+        <p>The app itself needs JavaScript. <a href="https://github.com/irham3/blackball">Read the code on GitHub</a>.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

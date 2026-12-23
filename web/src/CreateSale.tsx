@@ -67,7 +67,7 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
       onSubmit={submit}
       onChange={(event) => setTickets(Number(new FormData(event.currentTarget).get("ticketCount")))}
     >
-      <h3>Open a sale</h3>
+      <h2>Open a sale</h2>
       <div className="fields">
         <label>
           Paid in
@@ -117,7 +117,7 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
           ? `Flap needs about ${currency.minRaise.toLocaleString("en")} ${currency.unit} to launch, so a sale this small can never finish.`
           : "That is enough for Flap to launch the token when the last ticket sells."}
       </p>
-      <button disabled={status.busy || !account || tooSmall}>{account ? "Create the sale" : "Connect a wallet first"}</button>
+      <button className="slip dark" disabled={status.busy || !account || tooSmall}>{account ? "Create the sale" : "Connect a wallet first"}</button>
       <StatusLine status={status} />
     </form>
   );

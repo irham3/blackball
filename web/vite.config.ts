@@ -6,7 +6,10 @@ export default defineConfig({
   server: { proxy: { "/api": "http://localhost:8787" } },
   build: {
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: "viem", test: /node_modules\/(viem|ox|@noble|abitype)\// }] } },
+      output: { codeSplitting: { groups: [
+            { name: "viem", test: /node_modules\/(viem|ox|@noble|abitype)\// },
+            { name: "three-core", test: /node_modules\/three\/build\/three\.core/ },
+          ] } },
     },
   },
 });
