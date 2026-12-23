@@ -67,6 +67,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs |
 | Practice round on the website | Real proof and verification in your browser; no chain transaction |
 | Full sale through the web app | Run on a local fork of BSC testnet: create, buy, launch, payout request, three relayed vetoes, settle, claim |
+| Trade tax, relayer and payout split | `npm run demo:fork` runs a ten-ticket sale on a local fork with real router trades, three proofs sent by the relayer code, and a blocked payout |
 | Sales on the website | None yet: the contracts are not deployed to the public testnet |
 | Veto relayer | Deployed with the web app, not configured until the contracts are |
 | Audit | None |
@@ -114,7 +115,15 @@ cd web && npm install && cp .env.example .env.local && npm run dev
 
 The veto relayer runs beside it with `npm run relayer` (set `FACTORY`, `RPC_URL` and a throwaway testnet `RELAYER_KEY`).
 
-### Try it without testnet funds
+### Run a whole sale without testnet funds
+
+```bash
+cd web && npm install && npm run demo:fork
+```
+
+This starts a local fork of BSC testnet and deploys the contracts there. It opens a sale through Flap's Portal, sells ten tickets, launches the token and trades on the router until tax arrives. Three backers then veto through the relayer code, and the payout is split between the tickets. It takes about a minute, uses keys made for that run, and stops with an error if any step is wrong.
+
+### Use the web app on a local fork
 
 Fork testnet locally, deploy there, and point the app at it:
 

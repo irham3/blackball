@@ -29,7 +29,7 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; fork test `contracts/test/Blackball.fork.t.sol` against the deployed Portal | Met on a fork. Not yet on the public testnet |
 | Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "What stays public" on the site | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
-| Working prototype: the core launch flow end to end | Web app: create, buy, launch, request, veto, settle, claim, run on a local fork | Met locally. No public transactions yet |
+| Working prototype: the core launch flow end to end | Web app: create, buy, launch, request, veto, settle, claim, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/fork-demo.ts)) | Met locally. No public transactions yet |
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-seven.vercel.app | Met; live sales wait for the testnet deployment |
 | X post link | [Draft](video-and-post.md) | Not met |
