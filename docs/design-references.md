@@ -2,17 +2,50 @@
 
 Principles only. No layout, asset, illustration or wording is copied.
 
-| Source | What we took | What we changed |
+## What each object stands for
+
+| On the page | In the product | What its movement means |
 |---|---|---|
-| [Blackballing, Wikipedia](https://en.wikipedia.org/wiki/Blackballing) | The physical ritual: white and black balls, a box that hides the hand but shows the count | The balls sit in an open tray so the result reads at a glance; the hidden hand is the zero-knowledge proof |
-| [The Evolution of Trust, Nicky Case](https://ncase.me/trust/) | Let the visitor play the mechanism before reading about it | One round with one button next to the headline, with no characters, drawings or title screen |
-| [Scrollytelling notes, The Pudding](https://pudding.cool/process/how-to-implement-scrollytelling/) | A graphic that stays in place while short steps scroll past and change it, without taking over the scroll | Five steps of the same ten balls, so only the ballot state changes |
-| [Semaphore](https://semaphore.pse.dev/) | A full-width dark hero with one sentence that says what stays private | Our backdrop is drawn live from the mechanism (a tray where black balls never stay in place), in walnut instead of blue, with the creator's actions as a timeline beside the headline and the demo right below |
-| [Voting ballot shots, Dribbble](https://dribbble.com/search/voting-ballot) | What to avoid: the flat hands-dropping-paper-into-a-box picture that most voting pages use | No hands, ballot papers or check marks; the balls are the whole visual |
+| Ballot box with a cloth sleeve | The launcher contract, which counts votes | Nothing moves until someone votes |
+| The sleeve that hides your hand | The zero-knowledge proof: a ticket holder voted, no name | The ball goes in and the cloth bulges around it |
+| Ten balls in the drawer | Ten tickets in the vote on one payout | They roll loose, so no position belongs to a ticket |
+| Black ball, "Block it" | A veto | Three of ten block the payout |
+| White ball, "Pay it" | A ticket that does not veto. On chain this sends nothing | The payout goes through |
+| Ten coins | The trade tax the creator asked for | Blocked: one coin per buyer. Paid: they roll away to the creator |
+| Blue card | What the public chain shows the creator | The count changes, "Hidden" does not |
+| Rack of ten balls | The ticket sale | One ball per ticket sold |
+| Large coin | The token, launched on Flap by the last ticket | Rolls in when the rack is full |
+| Bowl of coins | Trade tax held in the contract | Fills as people trade |
+| Bell | The creator's request for a payout | Rings, which opens the vote |
+| Blue cloth on the open book | Data a reader cannot see | Covers and uncovers when you pick a reader |
+| Window light, table, post between the rooms | Background | Only the light changes, slightly |
 
-## Redesign preview, 23 December 2026
+## Cold read, 23 December 2026
 
-Not in the product yet. Opened and looked at before the CSS was written. Pinterest asked for a sign-in, so it was skipped.
+A reader who knew nothing about the project saw three screenshots, in this order.
+
+| Screenshot | What they said it does | Result |
+|---|---|---|
+| Desktop, headline and text covered | "A blind vote on whether a creator gets paid. White ball = pay, black ball = block" | Subject right |
+| Desktop, first screen | "Lets buyers of new tokens on Flap secretly vote to stop the creator from collecting the trading tax" | Product and user right |
+| Phone, first screen | "A secret vote to block a token creator's tax payout" | Product and user right |
+
+They would press "Block it" first, and expected the count to reach three and the payout to stop.
+
+| What confused them | What changed |
+|---|---|
+| How many black balls block a payout | The text and the blue card both say three |
+| "You hold a ticket": am I one of the ten? | "You are one of ten buyers" |
+| "Try a real vote" next to the buttons on the box | The link is now "Build a real proof" |
+| "Sales" reads like a shop | "Token sales" |
+| Flap is not explained | "The launch site Flap" |
+| On a phone the two headlines run together | A full stop and a gap between them |
+| The payout label covers the sleeve on a phone | Moved lower |
+| The sleeve looks like a cupcake liner | Kept. They still read it as the part that hides your hand |
+
+## Sources
+
+Opened and looked at before the CSS was written. Pinterest asked for a sign-in, so it was skipped.
 
 | Source | What we took | What we changed |
 |---|---|---|

@@ -4,7 +4,7 @@ Track: Flap (BNB Chain Privacy Hackathon).
 
 **Project name:** Blackball
 
-**One line:** Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
+**One line:** Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
 **Description:**
 
@@ -33,11 +33,11 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Requirement or rubric line | Where it is met | State |
 |---|---|---|
 | Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on a fork. Not yet on the public testnet; `npm run deploy:testnet` does it once the deployer holds 0.1 tBNB |
-| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "What stays public" on the site | Met |
+| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "Who can read what" on the site | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
-| Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met locally. No public transactions yet |
+| Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met locally. No public transactions yet |
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-seven.vercel.app | Met; live sales wait for the testnet deployment |
-| X post link | [Draft](video-and-post.md) | Not met |
-| Video pitch link | [Script](video-and-post.md) | Not met |
+| X post link | [Draft](x-post.md) | Not met |
+| Video pitch link | Film of the app on a local fork | Not published yet |
 

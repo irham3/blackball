@@ -1,12 +1,14 @@
 <img src="web/public/brand/lockup-light.svg" alt="Blackball" height="56">
 
-Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
+Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
 **Live app:** https://blackball-seven.vercel.app · **Video:** not recorded yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
-![The Blackball web app: a timeline of the creator's actions on the left, the headline beside it](docs/screenshot-desktop.png)
+![A wooden ballot box between a white ball that pays the creator and a black ball that blocks the payout](docs/screenshot-desktop.jpg)
+
+It is for people who buy into token launches and want a say in what the creator takes out afterwards. The creator cannot touch the trade tax until the buyers have had time to stop it.
 
 ## The problem
 
@@ -14,7 +16,7 @@ A token creator collects trade tax. Backers who think the money is being misused
 
 ## Try it
 
-Open the [live app](https://blackball-seven.vercel.app), scroll to **Practice round** and press **Drop my black ball**. Your browser builds a real Semaphore proof for one ticket in a group of ten and checks it. No wallet is needed. The slider adds other vetoes, and **What the creator sees** shows that your ticket can no longer be picked out.
+Open the [live app](https://blackball-seven.vercel.app), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-seven.vercel.app/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
 
 ## How it works
 
@@ -48,6 +50,16 @@ sequenceDiagram
 5. A veto is a proof that says "I hold a ticket and have not voted on this payout". Its scope is the payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
 6. `settle` sends the money to the creator, or splits it between tickets if vetoed.
 
+## What Flap does here
+
+| Step | Flap contract call |
+|---|---|
+| A sale is created and registered | `newLauncher` on the Portal, which calls our `BlackballLauncherFactory` |
+| The last ticket launches the token | `launchTaxTokenV2`, sent by `BlackballLauncher` in the buyer's transaction |
+| Trades pay for the vote | The token's tax processor sends 80% of the tax to the launcher contract |
+
+Take Flap out and there is no money to vote on.
+
 ## What an observer sees
 
 | | Objecting in public | Vetoing on Blackball |
@@ -65,11 +77,12 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Part | State |
 |---|---|
 | Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
-| Practice round on the website | Real proof and verification in your browser; no chain transaction |
-| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim |
+| Secret vote on the first page | Illustration with example numbers; no proof and no transaction |
+| "Cast a real secret vote" on the website | Real proof and verification in your browser; no chain transaction |
+| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | `npm run demo:fork` runs a ten-ticket sale on a local fork with real router trades, three proofs sent by the relayer code, and a blocked payout |
-| Sales on the website | None yet: the contracts are not deployed to the public testnet |
+| Token sales on the website | An example with made-up numbers, labelled as one, until the contracts are on the public testnet |
 | Veto relayer | Deployed with the web app, not configured until the contracts are |
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
@@ -80,7 +93,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 
 Needs Foundry, Node 22.18 or later, and git.
 
-The web app with its practice round, in three commands:
+The web app, in three commands:
 
 ```bash
 git clone --recurse-submodules https://github.com/irham3/blackball
