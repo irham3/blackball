@@ -12,6 +12,12 @@ import {LaunchExtensionHelper} from "src/flap/LaunchExtensionHelper.sol";
 import {LauncherBase} from "src/flap/LauncherBase.sol";
 import {LauncherDescription} from "src/flap/LauncherHelper.sol";
 
+/// @dev Portal view missing from Flap's copied interface. `kind` is a `LaunchKind`; `status` is 1 when enabled;
+///      the Portal also returns a price, which a sale does not need.
+interface ILaunchQuotes {
+    function launchQuoteConfig(uint8 kind, address quoteToken) external view returns (uint8 status);
+}
+
 /// @notice Payload the creator passes to `Portal.newLauncher(factory, abi.encode(Config))`.
 struct Config {
     string name;
@@ -19,6 +25,8 @@ struct Config {
     string meta;
     /// @dev CREATE2 launch salt; the predicted token address must end in 0x7777.
     bytes32 salt;
+    /// @dev What tickets, the pool and the trade tax are paid in. Zero is native BNB.
+    address quoteToken;
     uint256 ticketPrice;
     uint32 ticketCount;
     /// @dev Share of all tickets that must veto to block a payout, in percent.
@@ -67,6 +75,8 @@ contract BlackballLauncher is LauncherBase, IStrategy {
     string public meta;
     bytes32 public launchSalt;
 
+    /// @notice Zero for native BNB, otherwise an ERC-20 the Portal launches against.
+    address public quoteToken;
     uint256 public ticketPrice;
     uint32 public ticketCount;
     uint32 public sold;
@@ -89,10 +99,10 @@ contract BlackballLauncher is LauncherBase, IStrategy {
     mapping(uint256 nullifier => bool) public nullifierUsed;
     mapping(uint256 id => uint256[]) internal spentNullifiers;
 
-    /// @notice BNB already promised to the creator or the backers, so it cannot be requested again.
+    /// @notice Money already promised to the creator or the backers, so it cannot be requested again.
     uint256 public reserved;
     uint256 public creatorOwed;
-    /// @notice Cumulative BNB per ticket from vetoed payouts.
+    /// @notice Cumulative money per ticket from vetoed payouts.
     uint256 public vetoedPerTicket;
     mapping(address account => uint256) public vetoedPaid;
 
@@ -143,10 +153,15 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         if (c.vetoPercent < MIN_VETO_PERCENT || c.vetoPercent > MAX_VETO_PERCENT) revert InvalidConfig();
         if (c.vetoWindow < minVetoWindow) revert InvalidConfig();
 
+        // Only quotes the Portal launches against, so a sale can never fill up with a worthless token.
+        uint8 kind = uint8(IPortalTypes.LaunchKind.DIRECT_V2_POOL_TAX);
+        if (ILaunchQuotes(hub).launchQuoteConfig(kind, c.quoteToken) != 1) revert InvalidConfig();
+
         name = c.name;
         symbol = c.symbol;
         meta = c.meta;
         launchSalt = c.salt;
+        quoteToken = c.quoteToken;
         ticketPrice = c.ticketPrice;
         ticketCount = c.ticketCount;
         // Rounded up, so a veto always needs at least the advertised share.
@@ -157,16 +172,18 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         groupId = semaphore.createGroup();
         uint256 fee = IPortal(hub).SALT_LOCK_FEE();
         if (address(this).balance < fee) revert InvalidConfig();
-        IPortal(hub).lockSalt{value: fee}(c.salt, uint8(IPortalTypes.LaunchKind.DIRECT_V2_POOL_TAX));
+        IPortal(hub).lockSalt{value: fee}(c.salt, kind);
     }
 
     // ─── Ticket sale ────────────────────────────────────────────────────────
 
     /// @notice Buy one ticket. The last ticket launches the token in the same transaction.
+    ///         Send the price as BNB, or approve it first when the sale is in another token.
     /// @param identityCommitment Semaphore commitment that will carry this ticket's veto.
     function buyTicket(uint256 identityCommitment) external payable {
         if (sold == ticketCount || block.timestamp >= saleDeadline) revert SaleClosed();
-        if (msg.value != ticketPrice) revert WrongPrice();
+        address quote = quoteToken;
+        if (msg.value != (quote == address(0) ? ticketPrice : 0)) revert WrongPrice();
 
         uint32 index = sold++;
         tickets[msg.sender]++;
@@ -174,6 +191,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         emit TicketBought(msg.sender, identityCommitment, index);
         // Semaphore rejects a zero or repeated commitment.
         semaphore.addMember(groupId, identityCommitment);
+        if (quote != address(0)) quote.safeTransferFrom(msg.sender, address(this), ticketPrice);
 
         if (sold == ticketCount) _launch();
     }
@@ -190,7 +208,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         if (amount == 0) revert NothingToClaim();
         tickets[msg.sender] = 0;
         emit Refunded(msg.sender, amount);
-        msg.sender.safeTransferETH(amount);
+        _payCaller(amount);
     }
 
     /// @notice Claim the tokens behind the caller's tickets.
@@ -212,7 +230,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         if (!launched) revert NotLaunched();
         id = payoutCount;
         if (id != 0 && !payouts[id].settled) revert PayoutStillOpen();
-        uint256 amount = address(this).balance - reserved;
+        uint256 amount = _balance() - reserved;
         if (amount == 0) revert NothingToRequest();
 
         payoutCount = ++id;
@@ -276,7 +294,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         creatorOwed = 0;
         reserved -= amount;
         emit CreatorWithdrew(amount);
-        msg.sender.safeTransferETH(amount);
+        _payCaller(amount);
     }
 
     /// @notice A backer's unclaimed share of all vetoed payouts.
@@ -291,7 +309,18 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         vetoedPaid[msg.sender] += amount;
         reserved -= amount;
         emit VetoShareClaimed(msg.sender, amount);
-        msg.sender.safeTransferETH(amount);
+        _payCaller(amount);
+    }
+
+    function _balance() private view returns (uint256) {
+        address quote = quoteToken;
+        return quote == address(0) ? address(this).balance : quote.balanceOf(address(this));
+    }
+
+    function _payCaller(uint256 amount) private {
+        address quote = quoteToken;
+        if (quote == address(0)) msg.sender.safeTransferETH(amount);
+        else quote.safeTransfer(msg.sender, amount);
     }
 
     /// @notice Tax revenue arrives here. Kept empty so the tax processor's transfer can never fail.
@@ -310,8 +339,12 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         IPortalTypes.CreatorBuyParams memory creatorBuy;
 
         // The Portal emits its own launch event, so none is repeated here.
+        address quote = quoteToken;
+        if (quote != address(0)) quote.safeApprove(hub, raise);
         launching = true;
-        (, pool) = IPortal(hub).launchTaxTokenV2{value: raise}(_buildParams(raise), dist, creatorBuy);
+        (, pool) = IPortal(hub).launchTaxTokenV2{value: quote == address(0) ? raise : 0}(
+            _buildParams(raise), dist, creatorBuy
+        );
         launching = false;
         launched = true;
     }
@@ -336,7 +369,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         p.meta = meta;
         p.totalSupply = TOTAL_SUPPLY;
         p.salt = launchSalt;
-        p.quoteToken = address(0);
+        p.quoteToken = quoteToken;
         p.poolQuote = raise;
         p.poolToken = POOL_TOKEN;
         p.buyTaxRate = 300;
@@ -348,7 +381,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         (p.extensionID, p.extensionData) = LaunchExtensionHelper.encodeCreator(creator);
     }
 
-    /// @dev 80% of the tax comes here as BNB (the payouts backers can veto), 20% deepens liquidity.
+    /// @dev 80% of the tax comes here in the quote token (the payouts backers can veto), 20% deepens liquidity.
     function _feeConfigs() private view returns (IPortalTypes.FeeConfig[] memory fees) {
         fees = new IPortalTypes.FeeConfig[](2);
         fees[0] = IPortalTypes.FeeConfig({
@@ -367,6 +400,7 @@ contract BlackballLauncher is LauncherBase, IStrategy {
     function _description() internal view override returns (LauncherDescription memory d) {
         d.name = name;
         d.symbol = symbol;
+        d.quoteToken = quoteToken;
         d.targetRaise = ticketPrice * ticketCount;
         d.poolTokenRatio = (POOL_TOKEN * 1e18) / TOTAL_SUPPLY;
         d.titleZh = unicode"匿名否决发射";

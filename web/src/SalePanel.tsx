@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { BallotBox } from "./BallotBox.tsx";
-import { formatEther, type Address } from "viem";
+import { formatEther, zeroAddress, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
 import { chain, publicClient, signMessage, wallet } from "./chain.ts";
+import { taxAbi, TEST_USD, usdAbi } from "./flap.ts";
 import { identityMessage, ticketIdentity } from "./identity.ts";
 import { decodeProof, encodeProof, proveVeto, type VetoProof } from "./proof.ts";
-import { useAction, type Status } from "./useAction.ts";
+import { confirmed, useAction, type Status } from "./useAction.ts";
 import type { Sale } from "./useSale.ts";
 
-const bnb = (value: bigint) => `${Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 5 })} tBNB`;
+const amountIn = (unit: string) => (value: bigint) =>
+  `${Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 5 })} ${unit}`;
 const short = (address: Address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 const when = (seconds: bigint) =>
   new Date(Number(seconds) * 1000).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
@@ -40,9 +42,27 @@ export function SalePanel({ sale, account, refresh }: Props) {
   const votingOpen = open && sale.now < open.deadline;
   const last = sale.payout?.settled ? sale.payout : undefined;
   const held = sale.mine?.tickets ?? 0;
+  const native = sale.quoteToken === zeroAddress;
+  const money = amountIn(sale.unit);
 
-  const send = (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => () =>
-    wallet().writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
+  const send = (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => async () =>
+    (await wallet()).writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
+
+  /** Test USD is free on testnet, so the app mints what the ticket costs and approves exactly that. */
+  async function prepareUsd(price: bigint) {
+    const usd = { address: sale.quoteToken, abi: usdAbi } as const;
+    const [balance, allowance] = await Promise.all([
+      publicClient.readContract({ ...usd, functionName: "balanceOf", args: [account!] }),
+      publicClient.readContract({ ...usd, functionName: "allowance", args: [account!, sale.address] }),
+    ]);
+    const client = await wallet();
+    if (balance < price && sale.quoteToken === TEST_USD) {
+      await confirmed(await client.writeContract({ ...usd, account: account!, functionName: "mint", args: [account!, price] }));
+    }
+    if (allowance < price) {
+      await confirmed(await client.writeContract({ ...usd, account: account!, functionName: "approve", args: [sale.address, price] }));
+    }
+  }
 
   async function buy() {
     const signature = await signMessage(account!, identityMessage(chain.id, sale.address));
@@ -51,15 +71,24 @@ export function SalePanel({ sale, account, refresh }: Props) {
     let index = 0;
     let identity = await ticketIdentity(signature, index);
     while (taken.includes(identity.commitment)) identity = await ticketIdentity(signature, ++index);
-    return wallet().writeContract({
+    if (!native) await prepareUsd(sale.ticketPrice);
+    return (await wallet()).writeContract({
       account: account!,
       address: sale.address,
       abi: launcherAbi,
       functionName: "buyTicket",
       args: [identity.commitment],
-      value: sale.ticketPrice,
+      value: native ? sale.ticketPrice : 0n,
     });
   }
+
+  const collectTax = async () =>
+    (await wallet()).writeContract({
+      account: account!,
+      address: sale.waitingTax!.processor,
+      abi: taxAbi,
+      functionName: "dispatch",
+    });
 
   return (
     <section className="sale" aria-labelledby="sale-title">
@@ -93,7 +122,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
       <dl className="facts">
         <div>
           <dt>Ticket</dt>
-          <dd>{bnb(sale.ticketPrice)}</dd>
+          <dd>{money(sale.ticketPrice)}</dd>
         </div>
         <div>
           <dt>Sold</dt>
@@ -111,7 +140,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
         </div>
         <div>
           <dt>{sale.launched ? "Tax waiting" : "Sale closes"}</dt>
-          <dd>{sale.launched ? bnb(sale.available) : when(sale.saleDeadline)}</dd>
+          <dd>{sale.launched ? money(sale.available) : when(sale.saleDeadline)}</dd>
         </div>
       </dl>
 
@@ -121,7 +150,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
       )}
       {last && (
         <p className="result">
-          Payout {last.id.toString()}, {bnb(last.amount)}:{" "}
+          Payout {last.id.toString()}, {money(last.amount)}:{" "}
           {last.vetoes >= sale.vetoesNeeded
             ? `blocked by ${balls(last.vetoes)}. It was split between the ticket holders.`
             : `passed with ${balls(last.vetoes)}. It went to the creator.`}
@@ -131,11 +160,12 @@ export function SalePanel({ sale, account, refresh }: Props) {
       {account && !sale.launched && !expired && !full && (
         <div className="actions">
           <button disabled={status.busy} onClick={() => run("Buying a ticket", buy)}>
-            Buy a ticket for {bnb(sale.ticketPrice)}
+            Buy a ticket for {money(sale.ticketPrice)}
           </button>
           <p className="muted">
             You sign a message first. It creates the secret this ticket vetoes with, and stays in your browser. The last
             ticket launches the token.
+            {!native && " Test USD is free: the app mints what you need, then your wallet asks you to approve it and buy."}
           </p>
         </div>
       )}
@@ -158,17 +188,22 @@ export function SalePanel({ sale, account, refresh }: Props) {
           )}
           {(sale.mine?.vetoShare ?? 0n) > 0n && (
             <button disabled={status.busy} onClick={() => run("Claiming", send("claimVetoShare"))}>
-              Claim {bnb(sale.mine!.vetoShare)} from vetoed payouts
+              Claim {money(sale.mine!.vetoShare)} from vetoed payouts
+            </button>
+          )}
+          {sale.waitingTax && sale.waitingTax.amount > 0n && (
+            <button className="quiet" disabled={status.busy} onClick={() => run("Bringing in the tax", collectTax)}>
+              Bring in {money(sale.waitingTax.amount)} of trade tax
             </button>
           )}
           {isCreator && !open && sale.available > 0n && (
             <button disabled={status.busy} onClick={() => run("Requesting payout", send("requestPayout"))}>
-              Request {bnb(sale.available)}
+              Request {money(sale.available)}
             </button>
           )}
           {isCreator && sale.creatorOwed > 0n && (
             <button disabled={status.busy} onClick={() => run("Withdrawing", send("withdrawCreator"))}>
-              Withdraw {bnb(sale.creatorOwed)}
+              Withdraw {money(sale.creatorOwed)}
             </button>
           )}
         </div>
@@ -177,7 +212,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
       {open && (
         <div className="payout">
           <h4>
-            Payout {open.id.toString()}: {bnb(open.amount)}
+            Payout {open.id.toString()}: {money(open.amount)}
           </h4>
           <p>
             {open.vetoes >= sale.vetoesNeeded
@@ -189,8 +224,8 @@ export function SalePanel({ sale, account, refresh }: Props) {
             <button
               disabled={status.busy}
               onClick={() =>
-                run("Settling", () =>
-                  wallet().writeContract({
+                run("Settling", async () =>
+                  (await wallet()).writeContract({
                     account,
                     address: sale.address,
                     abi: launcherAbi,
@@ -250,7 +285,7 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
 
   async function fromWallet() {
     const decoded: VetoProof = decodeProof(proof);
-    const hash = await wallet().writeContract({
+    const hash = await (await wallet()).writeContract({
       account: account!,
       address: sale.address,
       abi: launcherAbi,

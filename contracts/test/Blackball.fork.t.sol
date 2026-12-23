@@ -17,6 +17,13 @@ interface IRouter {
     function swapExactETHForTokensSupportingFeeOnTransferTokens(uint256, address[] calldata, address, uint256)
         external
         payable;
+    function swapExactTokensForTokensSupportingFeeOnTransferTokens(
+        uint256,
+        uint256,
+        address[] calldata,
+        address,
+        uint256
+    ) external;
     function swapExactTokensForETHSupportingFeeOnTransferTokens(
         uint256,
         uint256,
@@ -24,6 +31,10 @@ interface IRouter {
         address,
         uint256
     ) external;
+}
+
+interface IMintable {
+    function mint(address to, uint256 amount) external;
 }
 
 interface ITaxToken {
@@ -43,10 +54,14 @@ contract BlackballForkTest is Test {
     address internal constant WBNB = 0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd;
     address internal constant ROUTER = 0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3;
 
-    uint256 internal constant PRICE = 0.5 ether;
-    uint32 internal constant TICKETS = 5; // 2.5 BNB, the Portal's launch floor
+    /// @dev Test USD the testnet Portal launches against. Anyone can mint it.
+    address internal constant USD = 0x190C989D5665a0e404B444b53CAE9AbCfb600157;
+
+    uint32 internal constant TICKETS = 5;
     uint32 internal constant WINDOW = 1 days;
 
+    address internal quote;
+    uint256 internal price;
     BlackballLauncherFactory internal factory;
     address internal creator = address(uint160(0xC0DE0001));
     address internal trader = address(uint160(0xC0DE0004));
@@ -63,9 +78,34 @@ contract BlackballForkTest is Test {
         factory = new BlackballLauncherFactory(ISemaphore(address(semaphore)), 10 minutes);
         vm.deal(creator, 1 ether);
         vm.deal(trader, 1000 ether);
+        price = 0.5 ether; // times five tickets: 2.5 BNB, the Portal's launch floor
     }
 
     function test_backersVetoOnePayoutAndLetTheNextThrough() public {
+        _vetoOneThenPassOne();
+    }
+
+    function test_sameFlowPaidInTestUsd() public {
+        _useUsd();
+        _vetoOneThenPassOne();
+    }
+
+    function test_saleRejectsATokenThePortalCannotLaunchAgainst() public {
+        quote = address(0xdEaD);
+        Config memory c = _config();
+        uint256 fee = PORTAL.SALT_LOCK_FEE();
+        vm.prank(creator);
+        vm.expectRevert(BlackballLauncher.InvalidConfig.selector);
+        PORTAL.newLauncher{value: fee}(address(factory), abi.encode(c));
+    }
+
+    function _useUsd() internal {
+        quote = USD;
+        price = 300 ether;
+        IMintable(USD).mint(trader, 1_000_000 ether);
+    }
+
+    function _vetoOneThenPassOne() internal {
         BlackballLauncher launcher = _create();
         uint256[] memory commitments = _buyAll(launcher);
 
@@ -77,8 +117,8 @@ contract BlackballForkTest is Test {
         assertEq(IERC20(token).balanceOf(_backer(0)), 500_000 ether / TICKETS);
 
         _earnTax(token);
-        uint256 first = address(launcher).balance;
-        assertGt(first, 0, "tax BNB reaches the launcher");
+        uint256 first = _held(address(launcher));
+        assertGt(first, 0, "tax reaches the launcher");
 
         // Payout 1: two of five tickets (40%) veto through a relayer.
         vm.prank(creator);
@@ -100,10 +140,10 @@ contract BlackballForkTest is Test {
         vm.warp(vm.getBlockTimestamp() + WINDOW);
         launcher.settle(1);
         assertEq(launcher.creatorOwed(), 0, "vetoed payout never reaches the creator");
-        uint256 before = _backer(2).balance;
+        uint256 before = _held(_backer(2));
         vm.prank(_backer(2));
         launcher.claimVetoShare();
-        assertEq(_backer(2).balance - before, first / TICKETS);
+        assertEq(_held(_backer(2)) - before, first / TICKETS);
 
         // Payout 2: nobody vetoes. A proof for payout 1 does not carry over.
         _earnTax(token);
@@ -114,18 +154,26 @@ contract BlackballForkTest is Test {
         (uint256 amount,,,) = launcher.payouts(2);
         vm.warp(vm.getBlockTimestamp() + WINDOW);
         launcher.settle(2);
-        uint256 creatorBefore = creator.balance;
+        uint256 creatorBefore = _held(creator);
         vm.prank(creator);
         launcher.withdrawCreator();
-        assertEq(creator.balance - creatorBefore, amount);
-        assertGe(address(launcher).balance, launcher.reserved(), "solvent");
+        assertEq(_held(creator) - creatorBefore, amount);
+        assertGe(_held(address(launcher)), launcher.reserved(), "solvent");
     }
 
     function test_unfilledSaleRefunds() public {
+        _unfilledSaleRefunds();
+    }
+
+    function test_unfilledSaleRefundsTestUsd() public {
+        _useUsd();
+        _unfilledSaleRefunds();
+    }
+
+    function _unfilledSaleRefunds() internal {
         BlackballLauncher launcher = _create();
-        vm.deal(_backer(0), PRICE);
-        vm.prank(_backer(0));
-        launcher.buyTicket{value: PRICE}(_commitment(0));
+        _buy(launcher, 0, _commitment(0));
+        uint256 before = _held(_backer(0));
 
         vm.prank(_backer(0));
         vm.expectRevert(BlackballLauncher.RefundUnavailable.selector);
@@ -134,36 +182,58 @@ contract BlackballForkTest is Test {
         vm.warp(launcher.saleDeadline());
         vm.prank(_backer(0));
         launcher.refund();
-        assertEq(_backer(0).balance, PRICE);
+        assertEq(_held(_backer(0)) - before, price);
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────
 
+    function _held(address account) internal view returns (uint256) {
+        return quote == address(0) ? account.balance : IERC20(quote).balanceOf(account);
+    }
+
     function _create() internal returns (BlackballLauncher) {
-        Config memory c = Config({
+        Config memory c = _config();
+        uint256 fee = PORTAL.SALT_LOCK_FEE();
+        vm.prank(creator);
+        return BlackballLauncher(payable(PORTAL.newLauncher{value: fee}(address(factory), abi.encode(c))));
+    }
+
+    function _config() internal view returns (Config memory) {
+        return Config({
             name: "Blackball Test",
             symbol: "BALL",
             meta: "",
             salt: _mineSalt(),
-            ticketPrice: PRICE,
+            quoteToken: quote,
+            ticketPrice: price,
             ticketCount: TICKETS,
             vetoPercent: 40,
             saleDuration: 1 days,
             vetoWindow: WINDOW
         });
-        uint256 fee = PORTAL.SALT_LOCK_FEE();
-        vm.prank(creator);
-        return BlackballLauncher(payable(PORTAL.newLauncher{value: fee}(address(factory), abi.encode(c))));
     }
 
     function _buyAll(BlackballLauncher launcher) internal returns (uint256[] memory commitments) {
         commitments = new uint256[](TICKETS);
         for (uint256 i; i < TICKETS; ++i) {
             commitments[i] = _commitment(i);
-            vm.deal(_backer(i), PRICE);
-            vm.prank(_backer(i));
-            launcher.buyTicket{value: PRICE}(commitments[i]);
+            _buy(launcher, i, commitments[i]);
         }
+    }
+
+    function _buy(BlackballLauncher launcher, uint256 i, uint256 commitment) internal {
+        address backer = _backer(i);
+        if (quote == address(0)) {
+            vm.deal(backer, price);
+            vm.prank(backer);
+            launcher.buyTicket{value: price}(commitment);
+            return;
+        }
+        IMintable(quote).mint(backer, price);
+        vm.startPrank(backer);
+        IERC20(quote).approve(address(launcher), price);
+        launcher.buyTicket(commitment);
+        vm.stopPrank();
     }
 
     function _backer(uint256 i) internal pure returns (address) {
@@ -208,21 +278,34 @@ contract BlackballForkTest is Test {
     function _earnTax(address token) internal {
         vm.warp(vm.getBlockTimestamp() + 2 days); // past the anti-farmer window
         address processor = ITaxToken(token).taxProcessor();
+        address paidIn = quote == address(0) ? WBNB : quote;
         address[] memory buy = new address[](2);
-        (buy[0], buy[1]) = (WBNB, token);
+        (buy[0], buy[1]) = (paidIn, token);
         address[] memory sell = new address[](2);
-        (sell[0], sell[1]) = (token, WBNB);
+        (sell[0], sell[1]) = (token, paidIn);
 
         vm.startPrank(trader);
         IERC20(token).approve(ROUTER, type(uint256).max);
+        IERC20(paidIn).approve(ROUTER, type(uint256).max);
         for (uint256 i; i < 40 && ITaxProcessor(processor).marketQuoteBalance() == 0; ++i) {
-            IRouter(ROUTER).swapExactETHForTokensSupportingFeeOnTransferTokens{value: 2 ether}(
-                0, buy, trader, type(uint256).max
-            );
-            IRouter(ROUTER)
-                .swapExactTokensForETHSupportingFeeOnTransferTokens(
-                    IERC20(token).balanceOf(trader), 0, sell, trader, type(uint256).max
+            if (quote == address(0)) {
+                IRouter(ROUTER).swapExactETHForTokensSupportingFeeOnTransferTokens{value: 2 ether}(
+                    0, buy, trader, type(uint256).max
                 );
+                IRouter(ROUTER)
+                    .swapExactTokensForETHSupportingFeeOnTransferTokens(
+                        IERC20(token).balanceOf(trader), 0, sell, trader, type(uint256).max
+                    );
+            } else {
+                IRouter(ROUTER)
+                    .swapExactTokensForTokensSupportingFeeOnTransferTokens(
+                        1200 ether, 0, buy, trader, type(uint256).max
+                    );
+                IRouter(ROUTER)
+                    .swapExactTokensForTokensSupportingFeeOnTransferTokens(
+                        IERC20(token).balanceOf(trader), 0, sell, trader, type(uint256).max
+                    );
+            }
         }
         vm.stopPrank();
         ITaxProcessor(processor).dispatch();
