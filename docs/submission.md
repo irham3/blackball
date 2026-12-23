@@ -4,11 +4,11 @@ Track: Flap (BNB Chain Privacy Hackathon).
 
 **Project name:** Blackball
 
-**One line:** Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
+**One line:** Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
 **Description:**
 
-A creator sells a fixed number of same-priced tickets. The last ticket launches the token on Flap Pool Launch in the same transaction, so the whole raise goes into the pool and the LP is burned. Trade tax then collects in the launcher contract, where the creator can only ask for it.
+A creator sells a fixed number of same-priced tickets, in BNB or in a dollar token that Flap accepts. The last ticket launches the token on Flap Pool Launch in the same transaction, so the whole raise goes into the pool and the LP is burned. Trade tax then collects in the launcher contract, where the creator can only ask for it.
 
 Each payout request opens a veto window. A backer proves in zero knowledge (Semaphore) that they hold a ticket and have not voted on this payout yet, and a relayer sends the proof so their wallet never appears. If enough tickets veto, the money is split between the backers. Otherwise it goes to the creator.
 
@@ -20,18 +20,24 @@ Each payout request opens a veto window. A backer proves in zero knowledge (Sema
 
 **Status:** testnet prototype, not audited, not yet deployed to the public testnet. Flap has to audit and enable a factory before it can run on mainnet.
 
+**Who uses it and why now:** backers of Flap Pool Launch tokens, where the creator can keep earning trade tax long after the sale. Pool Launch lets the launch contract hold that tax, so backers can finally be given a say in it.
+
+**What is different:** sealed bids and hidden contributions protect people during the sale. Blackball protects them afterwards, when the creator wants the money.
+
+**Why BNB Chain and Flap:** the veto works because Flap's Portal pays the trade tax into our launcher contract. Take Flap out and there is nothing to veto.
+
 ## Requirement to evidence
 
 Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisional on HackQuest.
 
 | Requirement or rubric line | Where it is met | State |
 |---|---|---|
-| Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; fork test `contracts/test/Blackball.fork.t.sol` against the deployed Portal | Met on a fork. Not yet on the public testnet |
-| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "What stays public" on the site | Met |
+| Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on a fork. Not yet on the public testnet; `npm run deploy:testnet` does it once the deployer holds 0.1 tBNB |
+| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "Who can read what" on the site | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
-| Working prototype: the core launch flow end to end | Web app: create, buy, launch, request, veto, settle, claim, run on a local fork | Met locally. No public transactions yet |
+| Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met locally. No public transactions yet |
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-seven.vercel.app | Met; live sales wait for the testnet deployment |
-| X post link | [Draft](video-and-post.md) | Not met |
-| Video pitch link | [Script](video-and-post.md) | Not met |
+| X post link | [Draft](x-post.md) | Not met |
+| Video pitch link | Film of the app on a local fork | Not published yet |
 

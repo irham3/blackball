@@ -18,8 +18,6 @@ declare global {
 }
 
 export const chain = bscTestnet;
-export const PORTAL: Address = "0x000042108465206185A077Edc3F3fd2b49060000";
-export const TOKEN_IMPL: Address = "0x7777c57ff7dc441c1715b2e36fa581c48B782222";
 const envFactory = import.meta.env.VITE_FACTORY;
 export const FACTORY: Address = envFactory && isAddress(envFactory) ? envFactory : zeroAddress;
 export const publicClient = createPublicClient({ chain, transport: http(import.meta.env.VITE_RPC_URL) });
@@ -41,10 +39,15 @@ export async function connect(): Promise<Address> {
   return account;
 }
 
-export const signMessage = (account: Address, message: string) =>
-  walletClient().signMessage({ account, message });
+/** A wallet can move to another network after connecting, so every action asks for BSC testnet again. */
+export async function wallet() {
+  const client = walletClient();
+  if ((await client.getChainId()) !== chain.id) await client.switchChain({ id: chain.id });
+  return client;
+}
 
-export const wallet = walletClient;
+export const signMessage = async (account: Address, message: string) =>
+  (await wallet()).signMessage({ account, message });
 
 const factory = { address: FACTORY, abi: factoryAbi } as const;
 export const listSales = () => publicClient.readContract({ ...factory, functionName: "latestLaunchers", args: [20n] });

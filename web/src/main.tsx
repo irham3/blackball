@@ -1,6 +1,6 @@
-import "@fontsource/libre-caslon-text/400.css";
-import "@fontsource/public-sans/400.css";
-import "@fontsource/public-sans/600.css";
+import "@fontsource/libre-caslon-text/latin-400.css";
+import "@fontsource/libre-caslon-display/latin-400.css";
+import "@fontsource-variable/public-sans/wght.css";
 import "lenis/dist/lenis.css";
 import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";

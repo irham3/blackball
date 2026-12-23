@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Address } from "viem";
+import { zeroAddress, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
 import { isSale, publicClient } from "./chain.ts";
+import { currencyOf, taxAbi, usdAbi } from "./flap.ts";
+
+/** Tax that trades have paid but nobody has sent on to the sale yet. */
+async function readWaitingTax(token: Address) {
+  const processor = await publicClient.readContract({ address: token, abi: taxAbi, functionName: "taxProcessor" });
+  const amount = await publicClient.readContract({ address: processor, abi: taxAbi, functionName: "marketQuoteBalance" });
+  return { processor, amount };
+}
 
 async function readSale(address: Address, account: Address | undefined) {
   // A link can carry any address. Only our factory's sales get buttons that send money.
   if (!(await isSale(address))) throw new Error("unknown sale");
   const c = { address, abi: launcherAbi } as const;
-  const [name, symbol, creator, ticketPrice, ticketCount, sold, vetoesNeeded, saleDeadline, vetoWindow, launched, token, payoutCount, reserved, creatorOwed] =
+  const [name, symbol, creator, ticketPrice, ticketCount, sold, vetoesNeeded, saleDeadline, vetoWindow, launched, token, payoutCount, reserved, creatorOwed, quoteToken] =
     await publicClient.multicall({
       allowFailure: false,
       contracts: [
@@ -25,12 +33,17 @@ async function readSale(address: Address, account: Address | undefined) {
         { ...c, functionName: "payoutCount" },
         { ...c, functionName: "reserved" },
         { ...c, functionName: "creatorOwed" },
+        { ...c, functionName: "quoteToken" },
       ],
     });
-  const [balance, block, payout, mine] = await Promise.all([
-    publicClient.getBalance({ address }),
+  const native = quoteToken === zeroAddress;
+  const [balance, block, payout, waitingTax, mine] = await Promise.all([
+    native
+      ? publicClient.getBalance({ address })
+      : publicClient.readContract({ address: quoteToken, abi: usdAbi, functionName: "balanceOf", args: [address] }),
     publicClient.getBlock(),
     payoutCount > 0n ? publicClient.readContract({ ...c, functionName: "payouts", args: [payoutCount] }) : undefined,
+    launched ? readWaitingTax(token) : undefined,
     account
       ? publicClient.multicall({
           allowFailure: false,
@@ -48,6 +61,9 @@ async function readSale(address: Address, account: Address | undefined) {
     name,
     symbol,
     creator,
+    quoteToken,
+    unit: currencyOf(quoteToken)?.unit ?? "tokens",
+    waitingTax,
     ticketPrice,
     ticketCount,
     sold,

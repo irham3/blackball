@@ -1,12 +1,14 @@
 <img src="web/public/brand/lockup-light.svg" alt="Blackball" height="56">
 
-Blackball lets the backers of a Flap token launch block the creator's tax payouts without anyone learning who voted against them.
+Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
 **Live app:** https://blackball-seven.vercel.app · **Video:** not recorded yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
-![The Blackball web app: a timeline of the creator's actions on the left, the headline beside it](docs/screenshot-desktop.png)
+![A wooden ballot box between a white ball that pays the creator and a black ball that blocks the payout](docs/screenshot-desktop.jpg)
+
+It is for people who buy into token launches and want a say in what the creator takes out afterwards. The creator cannot touch the trade tax until the buyers have had time to stop it.
 
 ## The problem
 
@@ -14,7 +16,7 @@ A token creator collects trade tax. Backers who think the money is being misused
 
 ## Try it
 
-Open the [live app](https://blackball-seven.vercel.app), scroll to **Practice round** and press **Drop my black ball**. Your browser builds a real Semaphore proof for one ticket in a group of ten and checks it. No wallet is needed. The slider adds other vetoes, and **What the creator sees** shows that your ticket can no longer be picked out.
+Open the [live app](https://blackball-seven.vercel.app), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-seven.vercel.app/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
 
 ## How it works
 
@@ -29,7 +31,7 @@ sequenceDiagram
   F->>L: create the sale
   B->>L: buyTicket(commitment)
   L->>F: last ticket: launchTaxTokenV2
-  F-->>L: 80% of the 3% trade tax, in BNB
+  F-->>L: 80% of the 3% trade tax
   C->>L: requestPayout()
   B->>R: zero-knowledge proof, no wallet
   R->>L: veto(id, proof)
@@ -41,12 +43,22 @@ sequenceDiagram
   end
 ```
 
-1. A creator opens a sale: ticket price, ticket count, veto share (10 to 50% of tickets), sale length and veto window.
+1. A creator opens a sale: BNB or a dollar token that Flap accepts, ticket price, ticket count, veto share (10 to 50% of tickets), sale length and veto window.
 2. Each ticket adds one [Semaphore](https://semaphore.pse.dev) identity commitment to the sale's group.
 3. The last ticket launches the token on [Flap Pool Launch](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch) in the same transaction. The whole raise and half the supply seed the pool, the LP is burned, and ticket holders claim the other half. An unfilled sale refunds in full.
 4. The creator can only ask for the tax. Asking opens the veto window.
 5. A veto is a proof that says "I hold a ticket and have not voted on this payout". Its scope is the payout, so one ticket vetoes each payout once. Anyone can submit it, including the relayer in [`web/api/veto.ts`](web/api/veto.ts).
 6. `settle` sends the money to the creator, or splits it between tickets if vetoed.
+
+## What Flap does here
+
+| Step | Flap contract call |
+|---|---|
+| A sale is created and registered | `newLauncher` on the Portal, which calls our `BlackballLauncherFactory` |
+| The last ticket launches the token | `launchTaxTokenV2`, sent by `BlackballLauncher` in the buyer's transaction |
+| Trades pay for the vote | The token's tax processor sends 80% of the tax to the launcher contract |
+
+Take Flap out and there is no money to vote on.
 
 ## What an observer sees
 
@@ -64,10 +76,13 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 
 | Part | State |
 |---|---|
-| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs |
-| Practice round on the website | Real proof and verification in your browser; no chain transaction |
-| Full sale through the web app | Run on a local fork of BSC testnet: create, buy, launch, payout request, three relayed vetoes, settle, claim |
-| Sales on the website | None yet: the contracts are not deployed to the public testnet |
+| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
+| Secret vote on the first page | Illustration with example numbers; no proof and no transaction |
+| "Cast a real secret vote" on the website | Real proof and verification in your browser; no chain transaction |
+| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
+| Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
+| Trade tax, relayer and payout split | `npm run demo:fork` runs a ten-ticket sale on a local fork with real router trades, three proofs sent by the relayer code, and a blocked payout |
+| Token sales on the website | An example with made-up numbers, labelled as one, until the contracts are on the public testnet |
 | Veto relayer | Deployed with the web app, not configured until the contracts are |
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
@@ -78,7 +93,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 
 Needs Foundry, Node 22.18 or later, and git.
 
-The web app with its practice round, in three commands:
+The web app, in three commands:
 
 ```bash
 git clone --recurse-submodules https://github.com/irham3/blackball
@@ -114,7 +129,15 @@ cd web && npm install && cp .env.example .env.local && npm run dev
 
 The veto relayer runs beside it with `npm run relayer` (set `FACTORY`, `RPC_URL` and a throwaway testnet `RELAYER_KEY`).
 
-### Try it without testnet funds
+### Rehearse the deployment without testnet funds
+
+```bash
+cd web && npm install && npm run demo:fork
+```
+
+This starts a local fork of BSC testnet, deploys the contracts there and runs a whole sale through Flap's Portal. Ten tickets sell, the token launches, and router trades produce tax. Three backers veto through the relayer code, then the payout is split between the tickets. It takes about two minutes, uses keys made for that run, and stops with an error if any step is wrong. The deployer starts with 0.1 tBNB, the same budget the public run asks for, and spends about 0.075.
+
+### Use the web app on a local fork
 
 Fork testnet locally, deploy there, and point the app at it:
 
@@ -126,11 +149,21 @@ Anvil's well-known dev accounts carry EIP-7702 delegations on the real testnet t
 
 ### Deploy to BSC testnet
 
+Put a throwaway key with at least 0.1 tBNB in `contracts/.env` as `DEPLOYER_KEY=0x...`, then:
+
+```bash
+cd web && npm run deploy:testnet
+```
+
+It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and leaves a second sale open for visitors. The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, run it again: it reuses the factory it already deployed.
+
+To deploy the contracts alone with a keystore:
+
 ```bash
 cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url https://bsc-testnet-rpc.publicnode.com --account <keystore> --broadcast
 ```
 
-`MIN_VETO_WINDOW` is the shortest veto window a creator may pick, in seconds. Leave it unset for three days; 600 is for demos. Put the printed factory address in `VITE_FACTORY` and `FACTORY`.
+`MIN_VETO_WINDOW` is the shortest veto window a creator may pick, in seconds. Leave it unset for three days; 600 is for demos.
 
 ## Layout
 
@@ -146,6 +179,7 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 | What | Address (BSC testnet, chain 97) |
 |---|---|
 | Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
+| Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
 | Blackball factory | Not deployed to the public testnet yet |
 
 There are no public transaction hashes yet. The end-to-end run above was on a local fork.

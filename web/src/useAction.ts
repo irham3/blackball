@@ -8,6 +8,11 @@ export interface Status {
   failed?: boolean;
 }
 
+export async function confirmed(hash: Hex) {
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error("The transaction reverted.");
+}
+
 /** Runs one wallet action at a time and reports it in plain words. */
 export function useAction(onDone?: () => Promise<void>) {
   const [status, setStatus] = useState<Status>({ busy: false });
@@ -17,8 +22,7 @@ export function useAction(onDone?: () => Promise<void>) {
     try {
       const result = await action();
       if (result.startsWith("0x")) {
-        const receipt = await publicClient.waitForTransactionReceipt({ hash: result as Hex });
-        if (receipt.status !== "success") throw new Error("The transaction reverted.");
+        await confirmed(result as Hex);
         setStatus({ busy: false, message: `${label}: done` });
       } else {
         setStatus({ busy: false, message: result });
