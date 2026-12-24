@@ -16,7 +16,7 @@ const swap = {
 const PATH = [
   ["Ten people buy equal tickets", "Each one registers a secret to vote with later. If the sale never fills, everyone gets their money back."],
   ["The last ticket launches the token", "It goes live on Flap in the same transaction, and everything raised goes into its trading pool."],
-  ["Every trade pays a tax", "It collects in the contract. The creator can only ring the bell and ask for it, which opens the secret vote."],
+  ["Every trade pays a tax", "It collects in our contract on BNB Chain. The creator can only ring the bell and ask for it, which opens the secret vote."],
 ] as const;
 
 /** The vote and, behind it, how the money got there. The 3D scene arrives after the text and a still picture. */

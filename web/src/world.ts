@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { cloth, coinFace, floorShade, ivory, plaque, windowLight, wood } from "./textures.ts";
+import { brandSign, cloth, coinFace, floorShade, ivory, plaque, windowLight, wood } from "./textures.ts";
 import { moving, step, type Ball } from "./tray.ts";
 
 export type Choice = "black" | "ivory";
@@ -271,6 +271,18 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
   tokenGeo.rotateY(Math.PI / 2);
   tokenGeo.rotateX(Math.PI / 2);
   add(token, tokenGeo, [mat.brass, faceMat, faceMat]);
+  // Signs on the wall: where the token trades, and the chain that holds the tax. Unlit, so the logo colours stay exact.
+  const signs = ["flap-logo.svg", "bnb-chain-logo.svg"].map((file) => {
+    const group = new T.Group();
+    scene.add(group);
+    const map = tex(brandSign(`/brand/partners/${file}`, () => {
+      map.needsUpdate = true;
+      dirty = true;
+    }), 1);
+    add(group, plank(3.72, 1.16, 0.1), mat.brass);
+    add(group, new T.PlaneGeometry(3.56, 1), new T.MeshBasicMaterial({ map, toneMapped: false }), 0, 0, 0.06);
+    return group;
+  });
   const press = add(stations[1], plank(2.6, 0.16, 1.1), mat.box, 0, 0.08, 0);
   press.position.y = 0.08;
 
@@ -314,6 +326,11 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
       g.position.x = wide ? spacing + (k - 1) * near * 0.32 : (k + 1) * spacing;
       g.scale.setScalar(wide ? near / 14.5 : 1);
     });
+    signs.forEach((g, k) => {
+      g.visible = !wide || H >= 560; // A low screen has no free wall above the token.
+      g.position.set(wide ? spacing + k * near * 0.36 : (k + 2) * spacing, wide ? 3.7 : 4.3, -3.4);
+      g.scale.setScalar(wide ? near / 14.5 : 0.95);
+    });
     post.position.x = spacing * 0.52;
     green.position.x = post.position.x + 120;
     greenWindow.position.set(wide ? spacing + near * 0.3 : 2 * spacing, wide ? 4.1 : 3.1, -3.5);
@@ -337,6 +354,7 @@ export function createWorld(canvas: HTMLCanvasElement, tags: Tags, still: boolea
     eye.y += (3.6 - eye.y) * station * (wide ? 0.8 : 0.3);
     if (!wide) at.y += station * 0.6;
     else if (H < 560) at.y -= 0.4 + station * 0.35;
+    else if (H < 860) at.y -= station * (860 - H) * 0.0022; // Room for the captions under the table.
     const x = (wide ? Math.min(1, travel.i) : travel.i) * spacing;
     eye.x += x;
     at.x += x;
