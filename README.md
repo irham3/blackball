@@ -1,4 +1,7 @@
-<img src="web/public/brand/lockup-light.svg" alt="Blackball" height="56">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/public/brand/lockup-dark.svg">
+  <img src="web/public/brand/lockup-light.svg" alt="Blackball" height="56">
+</picture>
 
 Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
