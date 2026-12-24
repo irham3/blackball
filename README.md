@@ -4,7 +4,9 @@ Blackball lets the buyers of a new token on Flap block its creator's payouts in 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
-**Live app:** https://blackball-seven.vercel.app · **Video:** not recorded yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
+**Live app:** https://blackball-seven.vercel.app · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
+
+Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
 ![A wooden ballot box between a white ball that pays the creator and a black ball that blocks the payout](docs/screenshot-desktop.jpg)
 
@@ -191,3 +193,5 @@ See [SECURITY.md](SECURITY.md) to report a problem.
 ## License
 
 [MIT](LICENSE)
+
+The BNB Chain and Flap logos belong to their owners, who do not endorse this project. Sources: [SOURCES.md](web/public/brand/partners/SOURCES.md).

@@ -24,6 +24,8 @@ Each payout request opens a veto window. A backer proves in zero knowledge (Sema
 
 **What is different:** sealed bids and hidden contributions protect people during the sale. Blackball protects them afterwards, when the creator wants the money.
 
+<img src="../web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44"> <img src="../web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44">
+
 **Why BNB Chain and Flap:** the veto works because Flap's Portal pays the trade tax into our launcher contract. Take Flap out and there is nothing to veto.
 
 ## Requirement to evidence

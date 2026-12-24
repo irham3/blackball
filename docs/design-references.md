@@ -16,6 +16,7 @@ Principles only. No layout, asset, illustration or wording is copied.
 | Rack of ten balls | The ticket sale | One ball per ticket sold |
 | Large coin | The token, launched on Flap by the last ticket | Rolls in when the rack is full |
 | Bowl of coins | Trade tax held in the contract | Fills as people trade |
+| Signs on the wall | Flap above the token, BNB Chain above the tax held in our contract | Still. Hidden on low screens, where the footer shows both logos |
 | Bell | The creator's request for a payout | Rings, which opens the vote |
 | Blue cloth on the open book | Data a reader cannot see | Covers and uncovers when you pick a reader |
 | Window light, table, post between the rooms | Background | Only the light changes, slightly |

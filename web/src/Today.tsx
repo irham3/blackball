@@ -67,6 +67,11 @@ export function Today() {
           <a href={`${REPO}/blob/main/README.md`}>Read the limits<ArrowRight size={18} /></a>
         </div>
       </div>
+      <footer className="credits">
+        <p><span>Built on</span><a href="https://www.bnbchain.org"><img src="/brand/partners/bnb-chain-logo.svg" alt="BNB Chain" width="148" height="26" /></a></p>
+        <p><span>Uses</span><a href="https://flap.sh"><img src="/brand/partners/flap-logo.svg" alt="Flap" width="128" height="22" /></a><span>Pool Launch</span></p>
+        <small>These logos belong to their owners, who do not endorse this project.</small>
+      </footer>
     </section>
   );
 }

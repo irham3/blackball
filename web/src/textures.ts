@@ -126,6 +126,24 @@ export function coinFace(gilt = false) {
   return c;
 }
 
+/** A flat dark sign with a brand's own logo on it, unmodified. The logo appears once its file has loaded. */
+export function brandSign(src: string, ready: () => void) {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 288;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#171010";
+  g.fillRect(0, 0, c.width, c.height);
+  const logo = new Image();
+  logo.onload = () => {
+    const w = 800, h = (w * logo.naturalHeight) / logo.naturalWidth;
+    g.drawImage(logo, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    ready();
+  };
+  logo.src = src;
+  return c;
+}
+
 /** Engraved lettering for the brass plate on the drawer. */
 export function plaque(text: string) {
   const c = document.createElement("canvas");
