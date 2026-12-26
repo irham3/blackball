@@ -7,7 +7,7 @@ Blackball lets the buyers of a new token on Flap block its creator's payouts in 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
-**Live app:** https://blackball-veto.pages.dev · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
+**Live app:** https://blackball-app.pages.dev · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
 Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
@@ -21,7 +21,7 @@ A token creator collects trade tax. Backers who think the money is being misused
 
 ## Try it
 
-Open the [live app](https://blackball-veto.pages.dev), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-veto.pages.dev/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
+Open the [live app](https://blackball-app.pages.dev), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-app.pages.dev/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
 
 ## How it works
 
