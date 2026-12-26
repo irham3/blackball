@@ -14,7 +14,7 @@ Each payout request opens a veto window. A backer proves in zero knowledge (Sema
 
 **Why privacy matters here:** a backer who objects in public can be left out of the next sale. A private veto lets them say no without putting their name on it.
 
-**What is private and what is not:** only the link between a veto and a ticket is hidden. Buyers, amounts paid, veto counts and outcomes are public. In a ten ticket sale you hide among ten.
+**What is private and what is not:** only the link between a veto and a ticket is hidden. Every proof in a sale has the same depth and size, and the contract refuses any other. Buyers, amounts paid, veto counts and outcomes are public. In a ten ticket sale you hide among ten.
 
 **Built with:** Solidity, Flap Pool Launch (LauncherFactory and Launcher, spec lf-v1), Semaphore v4, Foundry fork tests against the live Portal, React, viem.
 
@@ -34,8 +34,8 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 
 | Requirement or rubric line | Where it is met | State |
 |---|---|---|
-| Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on BSC testnet: [factory](https://testnet.bscscan.com/address/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73), [every transaction](testnet-run.md) |
-| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "Who can read what" on the site | Met |
+| Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on BSC testnet: [factory](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [every transaction](testnet-run.md) |
+| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "Search a real vote for the voter" on the site | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
 | Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met. The script ran the flow on public testnet ([links](testnet-run.md)); the web app's own buttons were tested on a local fork |
 | Codebase link | https://github.com/irham3/blackball | Met |

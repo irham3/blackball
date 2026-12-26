@@ -10,7 +10,7 @@ It does not hide who bought tickets, what they paid, when vetoes arrived, how ma
 
 | Observer | What they learn | What limits it |
 |---|---|---|
-| Creator, or anyone reading the chain | The list of ticket buyers and the number of vetoes | The proof does not say which ticket made it |
+| Creator, or anyone reading the chain | The list of ticket buyers and the number of vetoes | The proof does not say which ticket made it, and every proof in a sale has the same depth and size |
 | Relayer operator | Your IP address and the proof you sent | It keeps no logs; you can submit the proof yourself from an unlinked wallet |
 | RPC node | Your IP address and which contract data your browser reads | Your browser downloads all spent nullifiers instead of asking about its own |
 | Another website | Nothing, unless you sign the same message there | The signing message names the sale and warns about this |
@@ -23,6 +23,10 @@ It does not hide who bought tickets, what they paid, when vetoes arrived, how ma
 - **Timing.** An observer who knows when you were online can guess from when a veto lands.
 - **Creator buying tickets.** It shrinks the real crowd and raises the number of vetoes needed. The money goes into the pool like anyone else's.
 - **Stolen signature.** The ticket secret comes from a wallet signature over the sale address. Whoever holds that signature can find your tickets and veto with them.
+
+## Fixed on 26 December 2026
+
+In our first testnet deployment a proof from ticket 9 or 10 of a ten ticket sale had depth 2 instead of 4, because the last tickets sit closer to the root of the tree. The depth is public, so [one of its three votes](https://testnet.bscscan.com/tx/0x149ae102e401fe82767756f5fbc723302a1a9fb4a41d3b3ea78f33ccc2a3a67e) could be narrowed down to two tickets. Now the app proves at the full depth of the sale, and the contract refuses any other depth, so a different client cannot make the same mistake. [`vote-shape.test.ts`](web/test/vote-shape.test.ts) compares the first and last tickets of 10 and 25 ticket sales. The old factory, `0x26002cb7C3741AA1982d51Eae38d9BB610F47D73`, still has the problem, and the app no longer uses it.
 
 ## Money
 
