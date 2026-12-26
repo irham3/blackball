@@ -2,7 +2,7 @@
 
 BSC testnet, chain 97. Factory [0x26002cb7…](https://testnet.bscscan.com/address/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73). One operator ran every wallet by script. Tickets were paid in the test USD that Flap's testnet Portal accepts; it has no value.
 
-Open sale to try: [Open Ledger](https://blackball-seven.vercel.app/#desk), [0xDd7436a8…](https://testnet.bscscan.com/address/0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b)
+Open sale to try: [Open Ledger](https://blackball-veto.pages.dev/#desk), [0xDd7436a8…](https://testnet.bscscan.com/address/0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b)
 
 The run took place on 26 December 2026. It stopped three times and continued from the last finished step: a node had a full queue, another refused a simulation, and [one trade](https://testnet.bscscan.com/tx/0x33e4802773ba7b6be3aebf3387e31ee7bbd1d02225fe2bb47ef0698f1d94c9a2) ran out of gas. That failed trade is not in the table.
 
@@ -10,7 +10,7 @@ The run took place on 26 December 2026. It stopped three times and continued fro
 |---|---|---|
 | Deploy | factory [0x26002cb7…](https://testnet.bscscan.com/address/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73), [verified source](https://repo.sourcify.dev/97/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73) | [0xf024ad15…](https://testnet.bscscan.com/tx/0xf024ad150ca22712e777a75ec2e904b6963b9ebb5c8a7460289eafd7e2934343) |
 | Relayer | [0xd2608B3f…](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) holds the gas for the secret votes |  |
-| Open the sale | [0x7Fd169c7…](https://testnet.bscscan.com/address/0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D), [on the site](https://blackball-seven.vercel.app/?sale=0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D#desk) | [0xe29d3327…](https://testnet.bscscan.com/tx/0xe29d33272f44e39f47db2a3894e91d4eec1d6db2553405619dbe21b993635f16) |
+| Open the sale | [0x7Fd169c7…](https://testnet.bscscan.com/address/0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D), [on the site](https://blackball-veto.pages.dev/?sale=0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D#desk) | [0xe29d3327…](https://testnet.bscscan.com/tx/0xe29d33272f44e39f47db2a3894e91d4eec1d6db2553405619dbe21b993635f16) |
 | Ticket 1 | sold | [0x0ec78ab7…](https://testnet.bscscan.com/tx/0x0ec78ab702fab909c56c44a1f3750021d42ceea8ecaf84fe21e10406ee7dc42c) |
 | Ticket 2 | sold | [0x8e1ef1ad…](https://testnet.bscscan.com/tx/0x8e1ef1ad0b35f3ffc0fd5dfb1dfd20f0c1f4810d1c407edc28d107afe68cf675) |
 | Ticket 3 | sold | [0x5c2bd285…](https://testnet.bscscan.com/tx/0x5c2bd2852256478c279f874bf33da6819f9568e6a9d319e50cdb2a1c7afd081d) |
