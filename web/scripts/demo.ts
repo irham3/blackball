@@ -1,7 +1,8 @@
 // Deploys Blackball and runs one whole sale, with the same steps on a local fork and on public BSC testnet.
 //   npm run demo:fork        rehearsal on a throwaway fork; the deployer gets the same budget as on testnet
-//   npm run deploy:testnet   the real thing; needs DEPLOYER_KEY in contracts/.env and about 0.1 tBNB
-// Tickets are paid in the test USD that Flap's testnet Portal accepts and anyone can mint, so tBNB only pays gas.
+//   npm run deploy:testnet   the real thing; needs DEPLOYER_KEY in contracts/.env and 0.009 tBNB at 0.1 gwei
+// Tickets are paid in the test USD that Flap's testnet Portal accepts and anyone can mint, so tBNB only pays gas
+// and the Portal's 0.005 tBNB fee per sale. Finished steps are saved: after a failure or a top-up, run it again.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -12,13 +13,17 @@ import { fileURLToPath } from "node:url";
 import {
   createTestClient,
   encodeAbiParameters,
+  encodePacked,
   formatEther,
+  formatGwei,
   http,
   isHex,
+  keccak256,
   maxUint256,
   parseAbi,
   parseEther,
   parseEventLogs,
+  parseGwei,
   publicActions,
   walletActions,
   type Abi,
@@ -39,7 +44,11 @@ const fork = process.argv[2] !== "testnet";
 const UPSTREAM = process.env.BSC_TESTNET_RPC_URL ?? "https://bsc-testnet-rpc.publicnode.com";
 const RPC = fork ? "http://127.0.0.1:8622" : UPSTREAM;
 const ROUTER: Address = "0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3";
-const BUDGET = parseEther("0.1");
+// Gas each part needs, measured on the fork and rounded up. Whatever the sale wallets do not use goes back.
+const GAS = { transfer: 21_000n, veto: 370_000n, openSale: 600_000n, creator: 800_000n, trader: 2_500_000n, backer: 400_000n, lastBacker: 5_800_000n, small: 130_000n };
+const VISITOR_VETOES = 20n;
+const GAS_PRICE = parseGwei("0.1"); // What testnet asks; the fork is held at it.
+const RUN_GAS = 40_000_000n;
 const PRICE = parseEther("150"); // ten tickets raise 1,500 test USD, the Portal's launch floor
 const TICKETS = 10;
 const VETOERS = [1, 4, 8];
@@ -51,6 +60,7 @@ const outDir = fork ? mkdtempSync(join(tmpdir(), "blackball-")) : undefined;
 const files = {
   deployment: outDir ? join(outDir, "bsc-testnet.json") : path("../../contracts/deployments/bsc-testnet.json"),
   evidence: outDir ? join(outDir, "testnet-run.md") : path("../../docs/testnet-run.md"),
+  state: outDir ? join(outDir, "run.json") : path("../.env.testnet-run.json"),
   env: outDir ? join(outDir, ".env.testnet.local") : path("../.env.testnet.local"),
 };
 
@@ -62,44 +72,76 @@ const chain = createTestClient({ mode: "anvil", chain: bscTestnet, transport: ht
   .extend(publicActions)
   .extend(walletActions);
 
-const steps: { step: string; detail: string; hash?: Hex }[] = [];
-function log(step: string, detail: string, hash?: Hex) {
-  steps.push({ step, detail, hash });
+type Step = { step: string; detail: string; hash?: Hex };
+const state: { seed: Hex; steps: Step[] } = existsSync(files.state)
+  ? (JSON.parse(readFileSync(files.state, "utf8")) as { seed: Hex; steps: Step[] })
+  : { seed: generatePrivateKey(), steps: [] };
+function log({ step, detail, hash }: Step) {
   console.log(`${step.padEnd(18)} ${detail}${hash ? `\n${" ".repeat(19)}${hash}` : ""}`);
+}
+/** Runs a step and saves its result, or returns the saved result of an earlier run. */
+async function once(step: string, run: () => Promise<Omit<Step, "step">>): Promise<Step> {
+  const saved = state.steps.find((s) => s.step === step);
+  if (saved) return saved;
+  const done = { step, ...(await run()) };
+  state.steps.push(done);
+  writeFileSync(files.state, JSON.stringify(state, null, 2), { mode: 0o600 });
+  log(done);
+  return done;
 }
 function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(`Check failed: ${message}`);
 }
-const wallet = (key: Hex = generatePrivateKey()) => privateKeyToAccount(key, { nonceManager });
+const wallet = (key: Hex) => privateKeyToAccount(key, { nonceManager });
+/** The run's own wallets come from one saved seed, so a second run finds them and their tBNB again. */
+const keyOf = (name: string) => keccak256(encodePacked(["bytes32", "string"], [state.seed, name]));
 const usd = (value: bigint) => `${Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 4 })} test USD`;
+/** Anvil lowers its base fee with every quiet block, which would make the rehearsal cheaper than testnet. */
+async function holdForkPrice() {
+  if (fork) await chain.setNextBlockBaseFeePerGas({ baseFeePerGas: GAS_PRICE });
+}
 // Public RPC nodes sit behind a load balancer: two blocks let the others catch up before the next read.
 const mined = async (hash: Hex) => {
   const receipt = await chain.waitForTransactionReceipt({ hash, confirmations: fork ? 1 : 2, timeout: 180_000 });
   check(receipt.status === "success", `transaction ${hash}`);
+  await holdForkPrice();
   return receipt;
 };
 
 async function send(account: PrivateKeyAccount, address: Address, abi: Abi, functionName: string, args: unknown[] = [], value = 0n) {
-  const { request } = await chain.simulateContract({ account, address, abi, functionName, args, value });
+  const { request } = await chain.simulateContract({ account, address, abi, functionName, args, value, gasPrice: await chain.getGasPrice() });
   return mined(await chain.writeContract(request));
 }
 
-async function fund(from: PrivateKeyAccount, to: Address, amount: string) {
-  await mined(await chain.sendTransaction({ account: from, to, value: parseEther(amount) }));
+/** Tops a wallet up to the gas it needs, plus a fifth in case the gas price moves. */
+async function fund(from: PrivateKeyAccount, to: Address, gas: bigint, extra = 0n) {
+  const gasPrice = await chain.getGasPrice();
+  const target = (gas * gasPrice * 12n) / 10n + extra;
+  const held = await chain.getBalance({ address: to });
+  if (held < target) await mined(await chain.sendTransaction({ account: from, to, value: target - held, gasPrice }));
 }
 
-async function wait(seconds: number) {
+async function sweep(from: PrivateKeyAccount, to: Address) {
+  const gasPrice = await chain.getGasPrice();
+  const value = (await chain.getBalance({ address: from.address })) - GAS.transfer * gasPrice;
+  if (value > 0n) await mined(await chain.sendTransaction({ account: from, to, value, gas: GAS.transfer, gasPrice }));
+}
+
+async function waitUntil(deadline: bigint) {
+  const seconds = Number(deadline - (await chain.getBlock()).timestamp);
+  if (seconds <= 0) return;
   if (fork) {
     await chain.increaseTime({ seconds });
     await chain.mine({ blocks: 1 });
+    await holdForkPrice();
     return;
   }
   console.log(`Waiting ${Math.ceil(seconds / 60)} minutes for the veto window to close`);
   await new Promise((done) => setTimeout(done, seconds * 1000));
 }
 
-function forge(args: string[], key: Hex) {
-  return spawnSync("forge", ["script", "script/Deploy.s.sol", "--rpc-url", RPC, "--broadcast", "--slow", ...args], {
+function forge(args: string[], key: Hex, gasPrice: bigint) {
+  return spawnSync("forge", ["script", "script/Deploy.s.sol", "--rpc-url", RPC, "--broadcast", "--slow", "--legacy", "--with-gas-price", String(gasPrice), ...args], {
     cwd: path("../../contracts"),
     env: { ...process.env, DEPLOYER_KEY: key, MIN_VETO_WINDOW: String(WINDOW) },
     encoding: "utf8",
@@ -107,35 +149,36 @@ function forge(args: string[], key: Hex) {
 }
 
 /** Deploys once. A second run after a failure reuses the factory it already paid for. */
-async function deploy(key: Hex): Promise<Address> {
+async function deploy(key: Hex) {
   if (existsSync(files.deployment)) {
     const { factory } = JSON.parse(readFileSync(files.deployment, "utf8")) as { factory: Address };
     check((await chain.getCode({ address: factory })) !== undefined, `the saved factory ${factory} exists`);
-    log("Deploy", `reusing factory ${factory}`);
-    return factory;
+    return { detail: factory };
   }
-  const run = forge([], key);
+  const gasPrice = await chain.getGasPrice();
+  const run = forge([], key, gasPrice);
   const factory = /BlackballLauncherFactory (0x[0-9a-fA-F]{40})/.exec(run.stdout)?.[1] as Address | undefined;
   if (run.status !== 0 || !factory) throw new Error(run.stderr || run.stdout);
+  await holdForkPrice();
   mkdirSync(path("../../contracts/deployments"), { recursive: true });
   writeFileSync(files.deployment, `${JSON.stringify({ chainId: 97, factory, minVetoWindow: WINDOW }, null, 2)}\n`);
-  log("Deploy", `factory ${factory}`);
   if (!fork) {
-    const verified = forge(["--resume", "--verify", "--verifier", "sourcify"], key).status === 0;
+    const verified = forge(["--resume", "--verify", "--verifier", "sourcify"], key, gasPrice).status === 0;
     console.log(verified ? "Source verified on Sourcify" : "Source not verified; the deployment itself is fine");
   }
-  return factory;
+  return { detail: factory };
 }
 
+const lockFee = () => chain.readContract({ address: PORTAL, abi: portalAbi, functionName: "SALT_LOCK_FEE" });
+
 async function openSale(creator: PrivateKeyAccount, factory: Address, name: string, symbol: string, saleDuration: number) {
-  const fee = await chain.readContract({ address: PORTAL, abi: portalAbi, functionName: "SALT_LOCK_FEE" });
   const config = encodeAbiParameters(configTypes, [
     { name, symbol, meta: "", salt: await mineSalt(PORTAL, TOKEN_IMPL), quoteToken: TEST_USD, ticketPrice: PRICE, ticketCount: TICKETS, vetoPercent: 30, saleDuration, vetoWindow: WINDOW },
   ]);
-  const receipt = await send(creator, PORTAL, portalAbi, "newLauncher", [factory, config], fee);
+  const receipt = await send(creator, PORTAL, portalAbi, "newLauncher", [factory, config], await lockFee());
   const [event] = parseEventLogs({ abi: portalAbi, logs: receipt.logs, eventName: "FlapNewLauncherCreated" });
   check(event !== undefined, "the Portal created the sale");
-  return { sale: event.args.launcher, hash: receipt.transactionHash };
+  return { detail: event.args.launcher, hash: receipt.transactionHash };
 }
 
 async function earnTax(trader: PrivateKeyAccount, token: Address) {
@@ -152,7 +195,7 @@ async function earnTax(trader: PrivateKeyAccount, token: Address) {
     trades += 2;
   }
   const { transactionHash } = await send(trader, processor, taxAbi, "dispatch");
-  log("Trade tax", `sent to the sale after ${trades} router trades`, transactionHash);
+  return { detail: `sent to the sale after ${trades} router trades`, hash: transactionHash };
 }
 
 async function relayVetoes(sale: Address, identities: Awaited<ReturnType<typeof ticketIdentity>>[], participants: Address[]) {
@@ -167,67 +210,101 @@ async function relayVetoes(sale: Address, identities: Awaited<ReturnType<typeof 
   const commitments = await chain.readContract({ ...read, functionName: "getCommitments" });
   const scope = await chain.readContract({ ...read, functionName: "scopeOf", args: [1n] });
   let proof = "";
-  for (const i of VETOERS) {
+  for (const [n, i] of VETOERS.entries()) {
     proof = encodeProof(await proveVeto(identities[i], commitments, scope));
-    const { ok, hash, error } = await relay(proof);
-    check(ok && hash !== undefined, `the relayer sends a veto: ${error}`);
-    await mined(hash);
-    const { from } = await chain.getTransaction({ hash });
-    check(!participants.some((address) => address.toLowerCase() === from.toLowerCase()), "no participant's wallet signs a veto");
-    log("Black ball", "sent by the relayer", hash);
+    await once(`Black ball ${n + 1}`, async () => {
+      const { ok, hash, error } = await relay(proof);
+      check(ok && hash !== undefined, `the relayer sends a veto: ${error}`);
+      await mined(hash);
+      const { from } = await chain.getTransaction({ hash });
+      check(!participants.some((address) => address.toLowerCase() === from.toLowerCase()), "no participant's wallet signs a veto");
+      return { detail: "sent by the relayer", hash };
+    });
   }
-  check(!(await relay(proof)).ok, "a second veto from the same ticket is refused");
-  log("Same ball again", "refused");
+  await once("Same ball again", async () => {
+    check(!(await relay(proof)).ok, "a second veto from the same ticket is refused");
+    return { detail: "refused" };
+  });
   server.close();
 }
 
 async function runSale(deployer: PrivateKeyAccount, factory: Address) {
-  const [creator, trader] = [wallet(), wallet()];
-  await fund(deployer, creator.address, "0.01");
-  await fund(deployer, trader.address, "0.005");
-  const { sale, hash: opened } = await openSale(creator, factory, "Quiet Ledger", "LEDGER", 172_800);
-  log("Open the sale", sale, opened);
+  const [creator, trader] = [wallet(keyOf("creator")), wallet(keyOf("trader"))];
+  const opened = await once("Open the sale", async () => {
+    await fund(deployer, creator.address, GAS.creator, await lockFee());
+    return openSale(creator, factory, "Quiet Ledger", "LEDGER", 172_800);
+  });
+  const sale = opened.detail as Address;
 
-  const backers = Array.from({ length: TICKETS }, () => wallet());
+  const backers = Array.from({ length: TICKETS }, (_, i) => wallet(keyOf(`backer ${i}`)));
   const identities = await Promise.all(
     backers.map(async (b) => ticketIdentity(await b.signMessage({ message: identityMessage(bscTestnet.id, sale) }), 0)),
   );
   const read = { address: sale, abi: launcherAbi } as const;
   for (const [i, backer] of backers.entries()) {
-    // The last buyer also pays the gas for the launch.
-    await fund(deployer, backer.address, i + 1 === TICKETS ? "0.015" : "0.002");
-    await send(backer, TEST_USD, usdAbi, "mint", [backer.address, PRICE]);
-    await send(backer, TEST_USD, usdAbi, "approve", [sale, PRICE]);
-    const { transactionHash } = await send(backer, sale, launcherAbi, "buyTicket", [identities[i].commitment]);
-    log(`Ticket ${i + 1}`, i + 1 === TICKETS ? "the last one, which launches the token on Flap" : "sold", transactionHash);
+    const last = i + 1 === TICKETS;
+    await once(`Ticket ${i + 1}`, async () => {
+      // The last buyer also pays the gas for the launch.
+      await fund(deployer, backer.address, last ? GAS.lastBacker : GAS.backer);
+      await send(backer, TEST_USD, usdAbi, "mint", [backer.address, PRICE]);
+      await send(backer, TEST_USD, usdAbi, "approve", [sale, PRICE]);
+      const { transactionHash } = await send(backer, sale, launcherAbi, "buyTicket", [identities[i].commitment]);
+      return { detail: last ? "the last one, which launches the token on Flap" : "sold", hash: transactionHash };
+    });
   }
   check(await chain.readContract({ ...read, functionName: "launched" }), "the last ticket launches the token");
   const token = await chain.readContract({ ...read, functionName: "token" });
-  log("Token", token);
+  await once("Token", async () => ({ detail: token }));
 
-  await earnTax(trader, token);
-  const { transactionHash: asked } = await send(creator, sale, launcherAbi, "requestPayout");
-  const [amount] = await chain.readContract({ ...read, functionName: "payouts", args: [1n] });
-  check(amount > 0n, "trade tax reached the sale");
-  log("Creator asks", usd(amount), asked);
+  await once("Trade tax", async () => {
+    await fund(deployer, trader.address, GAS.trader);
+    return earnTax(trader, token);
+  });
+  const payout = () => chain.readContract({ ...read, functionName: "payouts", args: [1n] });
+  await once("Creator asks", async () => {
+    await fund(deployer, creator.address, GAS.small);
+    const { transactionHash } = await send(creator, sale, launcherAbi, "requestPayout");
+    const [amount] = await payout();
+    check(amount > 0n, "trade tax reached the sale");
+    return { detail: usd(amount), hash: transactionHash };
+  });
   await relayVetoes(sale, identities, [creator, trader, ...backers].map((account) => account.address));
 
-  await wait(WINDOW + 15);
-  const { transactionHash: settled } = await send(backers[0], sale, launcherAbi, "settle", [1n]);
-  check((await chain.readContract({ ...read, functionName: "creatorOwed" })) === 0n, "the creator gets nothing");
-  log("Settle", "blocked; the creator gets nothing", settled);
-  const { transactionHash: claimed } = await send(backers[2], sale, launcherAbi, "claimVetoShare");
-  const share = await chain.readContract({ address: TEST_USD, abi: usdAbi, functionName: "balanceOf", args: [backers[2].address] });
-  check(share === amount / BigInt(TICKETS), "each ticket gets a tenth");
-  log("Backer claims", usd(share), claimed);
+  const [amount, deadline] = await payout();
+  await once("Settle", async () => {
+    await waitUntil(BigInt(deadline) + 15n);
+    await fund(deployer, backers[0].address, GAS.small);
+    const { transactionHash } = await send(backers[0], sale, launcherAbi, "settle", [1n]);
+    check((await chain.readContract({ ...read, functionName: "creatorOwed" })) === 0n, "the creator gets nothing");
+    return { detail: "blocked; the creator gets nothing", hash: transactionHash };
+  });
+  await once("Backer claims", async () => {
+    await fund(deployer, backers[2].address, GAS.small);
+    const { transactionHash } = await send(backers[2], sale, launcherAbi, "claimVetoShare");
+    const share = await chain.readContract({ address: TEST_USD, abi: usdAbi, functionName: "balanceOf", args: [backers[2].address] });
+    check(share === amount / BigInt(TICKETS), "each ticket gets a tenth");
+    return { detail: usd(share), hash: transactionHash };
+  });
+  for (const account of [creator, trader, ...backers]) await sweep(account, deployer.address);
 }
 
-function saveEvidence(factory: Address, judgeSale: Address) {
+/** An open sale to try costs a second Portal fee, so it only opens when the deployer can pay for it. */
+async function openForVisitors(deployer: PrivateKeyAccount, factory: Address): Promise<Address | undefined> {
+  const need = (await lockFee()) + (GAS.openSale * (await chain.getGasPrice()) * 12n) / 10n;
+  const held = await chain.getBalance({ address: deployer.address });
+  if (!state.steps.some(({ step }) => step === "Sale for visitors") && held < need) {
+    console.log(`No sale for visitors yet. Add ${formatEther(need - held)} tBNB and run this again to open it.`);
+    return undefined;
+  }
+  return (await once("Sale for visitors", () => openSale(deployer, factory, "Open Ledger", "OPEN", 45 * 86_400))).detail as Address;
+}
+
+function saveEvidence(factory: Address, visitorSale?: Address) {
   const link = (kind: string, value: string) => `[${value.slice(0, 10)}…](https://testnet.bscscan.com/${kind}/${value})`;
-  const rows = steps.map(({ step, detail, hash }) => `| ${step} | ${detail} | ${hash ? link("tx", hash) : ""} |`);
+  const rows = state.steps.map(({ step, detail, hash }) => `| ${step} | ${detail} | ${hash ? link("tx", hash) : ""} |`);
   writeFileSync(
     files.evidence,
-    `# Public testnet run\n\nBSC testnet, chain 97. Factory ${link("address", factory)}. One operator ran every wallet by script. Tickets were paid in the test USD that Flap's testnet Portal accepts; it has no value.\n\nOpen sale to try: ${link("address", judgeSale)}\n\n| Step | Result | Transaction |\n|---|---|---|\n${rows.join("\n")}\n`,
+    `# Public testnet run\n\nBSC testnet, chain 97. Factory ${link("address", factory)}. One operator ran every wallet by script. Tickets were paid in the test USD that Flap's testnet Portal accepts; it has no value.\n\n${visitorSale ? `Open sale to try: ${link("address", visitorSale)}\n\n` : ""}| Step | Result | Transaction |\n|---|---|---|\n${rows.join("\n")}\n`,
   );
 }
 
@@ -241,28 +318,38 @@ async function main() {
   const key = fork ? generatePrivateKey() : process.env.DEPLOYER_KEY;
   check(isHex(key) && key.length === 66, "DEPLOYER_KEY in contracts/.env is a 0x private key");
   const deployer = wallet(key);
-  if (fork) await chain.setBalance({ address: deployer.address, value: BUDGET });
   check((await chain.getChainId()) === bscTestnet.id, "the RPC serves BSC testnet, chain 97");
+  const gasPrice = await chain.getGasPrice();
+  const budget = (await lockFee()) + RUN_GAS * gasPrice;
+  if (fork) await chain.setBalance({ address: deployer.address, value: budget });
   const before = await chain.getBalance({ address: deployer.address });
-  check(before >= BUDGET, `${deployer.address} needs ${formatEther(BUDGET)} tBNB and holds ${formatEther(before)}. Nothing was sent`);
+  check(
+    state.steps.length > 0 || before >= budget,
+    `${deployer.address} needs ${formatEther(budget)} tBNB and holds ${formatEther(before)}. Nothing was sent`,
+  );
+  console.log(`Budget ${formatEther(budget)} tBNB at ${formatGwei(gasPrice)} gwei`);
 
-  const factory = await deploy(key);
-  const relayer = generatePrivateKey();
+  const factory = (await once("Deploy", () => deploy(key))).detail as Address;
+  const relayer = keyOf("relayer");
   Object.assign(process.env, { FACTORY: factory, RELAYER_KEY: relayer, RPC_URL: RPC });
-  await fund(deployer, wallet(relayer).address, "0.02");
   writeFileSync(files.env, `VITE_FACTORY=${factory}\nFACTORY=${factory}\nRPC_URL=${UPSTREAM}\nRELAYER_KEY=${relayer}\n`, { mode: 0o600 });
+  const { address: relayerAddress } = wallet(relayer);
+  await once("Relayer", async () => {
+    await fund(deployer, relayerAddress, GAS.veto * (VISITOR_VETOES + BigInt(VETOERS.length)));
+    return { detail: `${relayerAddress}, holds the gas for the secret votes` };
+  });
 
   await runSale(deployer, factory);
-  const { sale, hash } = await openSale(deployer, factory, "Open Ledger", "OPEN", 45 * 86_400);
-  log("Sale for visitors", `${sale}, open for 45 days`, hash);
-  saveEvidence(factory, sale);
-  const spent = before - (await chain.getBalance({ address: deployer.address }));
-  console.log(`\nEvery check passed. The deployer spent ${formatEther(spent)} tBNB.`);
+  const after = await chain.getBalance({ address: deployer.address });
+  if (fork) await chain.setBalance({ address: deployer.address, value: (await lockFee()) + GAS.openSale * gasPrice * 2n });
+  saveEvidence(factory, await openForVisitors(deployer, factory));
+  const vetoesLeft = (await chain.getBalance({ address: relayerAddress })) / (GAS.veto * gasPrice);
+  console.log(`\nEvery check passed. The deployer went from ${formatEther(before)} to ${formatEther(after)} tBNB before the sale for visitors. The relayer can send ${vetoesLeft} more vetoes.`);
   console.log(fork ? "This ran on a local fork; nothing reached the public testnet." : `Wrote ${Object.values(files).join(", ")}`);
 }
 
 const anvil = fork
-  ? spawn("anvil", ["--fork-url", UPSTREAM, "--chain-id", "97", "--port", "8622", "--silent"], { stdio: "inherit" })
+  ? spawn("anvil", ["--fork-url", UPSTREAM, "--chain-id", "97", "--port", "8622", "--silent", "--base-fee", String(GAS_PRICE), "--no-priority-fee"], { stdio: "inherit" })
   : undefined;
 let failed = false;
 try {
