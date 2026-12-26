@@ -5,7 +5,8 @@ import { launcherAbi } from "./abi.ts";
 import { chain, publicClient, signMessage, wallet } from "./chain.ts";
 import { taxAbi, TEST_USD, usdAbi } from "./flap.ts";
 import { identityMessage, ticketIdentity } from "./identity.ts";
-import { decodeProof, encodeProof, proveVeto, type VetoProof } from "./proof.ts";
+import { proveVeto } from "./proof.ts";
+import { decodeProof, encodeProof, type VetoProof } from "./proof-format.ts";
 import { confirmed, useAction, type Status } from "./useAction.ts";
 import type { Sale } from "./useSale.ts";
 

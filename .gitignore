@@ -18,3 +18,4 @@ graphify-out/
 AGENTS.md
 CLAUDE.md
 .vercel/
+.wrangler/

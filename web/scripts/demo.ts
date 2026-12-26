@@ -37,7 +37,8 @@ import handler from "../api/veto.ts";
 import { launcherAbi } from "../src/abi.ts";
 import { configTypes, PORTAL, portalAbi, taxAbi, TEST_USD, TOKEN_IMPL, usdAbi } from "../src/flap.ts";
 import { identityMessage, ticketIdentity } from "../src/identity.ts";
-import { encodeProof, proveVeto } from "../src/proof.ts";
+import { proveVeto } from "../src/proof.ts";
+import { encodeProof } from "../src/proof-format.ts";
 import { mineSalt } from "../src/salt.ts";
 
 const fork = process.argv[2] !== "testnet";

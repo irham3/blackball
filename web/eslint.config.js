@@ -4,7 +4,7 @@ import globals from "globals";
 import ts from "typescript-eslint";
 
 export default ts.config(
-  { ignores: ["dist", "src/abi.ts"] },
+  { ignores: ["dist", ".wrangler", "src/abi.ts"] },
   js.configs.recommended,
   ...ts.configs.recommended,
   reactHooks.configs.flat.recommended,

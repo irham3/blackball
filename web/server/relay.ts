@@ -1,0 +1,96 @@
+// Veto relayer: submits a backer's proof from its own wallet, so the veto is not tied to theirs.
+// It keeps no logs. It still sees the sender's IP address while the request is open.
+// Shared by the Cloudflare function in functions/api and the Node handler in api.
+import { createPublicClient, createWalletClient, http, isAddress, type Hex } from "viem";
+import { nonceManager, privateKeyToAccount } from "viem/accounts";
+import { bscTestnet } from "viem/chains";
+import { factoryAbi, launcherAbi } from "../src/abi.ts";
+import { BLACKBALL_FACTORY } from "../src/flap.ts";
+import { decodeProof } from "../src/proof-format.ts";
+
+export interface RelayEnv {
+  FACTORY?: string;
+  RELAYER_KEY?: string;
+  RPC_URL?: string;
+}
+
+const MAX_BODY = 4096;
+/**
+ * Proofs being sent right now, so parallel copies do not all simulate fine and burn gas. It only covers one
+ * instance, and Cloudflare runs many. Across instances the chain decides: a copy either reuses the nonce and is
+ * refused, or reverts early in `veto` and costs a little testnet gas, so fund the key thinly.
+ */
+const inFlight = new Set<bigint>();
+
+async function readBody(chunks: AsyncIterable<Uint8Array>): Promise<string> {
+  const decoder = new TextDecoder();
+  let body = "";
+  for await (const chunk of chunks) {
+    body += decoder.decode(chunk, { stream: true });
+    if (body.length > MAX_BODY) throw new Error("Request too large.");
+  }
+  return body;
+}
+
+async function relay(body: string, env: RelayEnv): Promise<Hex> {
+  const { FACTORY = BLACKBALL_FACTORY, RELAYER_KEY, RPC_URL } = env;
+  if (!isAddress(FACTORY) || !/^0x[0-9a-fA-F]{64}$/.test(RELAYER_KEY ?? "")) {
+    throw new Error("Relayer is not configured.");
+  }
+
+  const { launcher, id, proof } = JSON.parse(body) as { launcher?: unknown; id?: unknown; proof?: unknown };
+  if (typeof launcher !== "string" || !isAddress(launcher) || typeof id !== "string" || typeof proof !== "string") {
+    throw new Error("Expected launcher, id and proof.");
+  }
+  const transport = http(RPC_URL);
+  const client = createPublicClient({ chain: bscTestnet, transport });
+  // Gas is only spent on sales made by our own factory.
+  const known = await client.readContract({
+    address: FACTORY,
+    abi: factoryAbi,
+    functionName: "isLauncher",
+    args: [launcher],
+  });
+  if (!known) throw new Error("Unknown sale.");
+
+  const decoded = decodeProof(proof);
+  if (inFlight.has(decoded.nullifier)) throw new Error("This veto is already being sent.");
+  inFlight.add(decoded.nullifier);
+  try {
+    const account = privateKeyToAccount(RELAYER_KEY as Hex, { nonceManager });
+    // Simulation rejects invalid and repeated proofs before any gas is paid.
+    const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [BigInt(id), decoded] } as const;
+    await client.simulateContract(call);
+    // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
+    // some nodes would then ask for a balance that covers 50 million gas.
+    const gasPrice = await client.getGasPrice();
+    const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract({ ...call, gasPrice });
+    // Held until mined, so a later copy fails in simulation.
+    await client.waitForTransactionReceipt({ hash });
+    return hash;
+  } finally {
+    inFlight.delete(decoded.nullifier);
+  }
+}
+
+/** Answers one request, whichever server it came through. */
+export async function answer(
+  method: string | undefined,
+  contentType: string | null | undefined,
+  chunks: AsyncIterable<Uint8Array>,
+  env: RelayEnv,
+): Promise<{ status: number; data: { hash: Hex } | { error: string } }> {
+  if (method !== "POST") return { status: 405, data: { error: "POST only." } };
+  if (!contentType?.startsWith("application/json")) return { status: 415, data: { error: "JSON only." } };
+  try {
+    return { status: 200, data: { hash: await relay(await readBody(chunks), env) } };
+  } catch (error) {
+    return { status: 400, data: { error: error instanceof Error ? error.message.split("\n")[0] : "Failed." } };
+  }
+}
+
+export const RESPONSE_HEADERS = {
+  "content-type": "application/json",
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+};

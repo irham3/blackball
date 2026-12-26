@@ -1,7 +1,8 @@
 import { Identity } from "@semaphore-protocol/identity";
 import { Slider } from "radix-ui";
 import { useState } from "react";
-import { proveVeto, verifyVeto, type VetoProof } from "./proof.ts";
+import { proveVeto, verifyVeto } from "./proof.ts";
+import type { VetoProof } from "./proof-format.ts";
 import { Tray } from "./Tray.tsx";
 
 const randomInt = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
