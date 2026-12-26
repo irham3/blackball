@@ -12,10 +12,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   createTestClient,
+  decodeFunctionData,
   encodeAbiParameters,
   encodePacked,
   formatEther,
   formatGwei,
+  getAbiItem,
   http,
   isHex,
   keccak256,
@@ -25,6 +27,7 @@ import {
   parseEventLogs,
   parseGwei,
   publicActions,
+  size,
   walletActions,
   type Abi,
   type Address,
@@ -54,7 +57,8 @@ const GAS_PRICE = parseGwei("0.1"); // What testnet asks; the fork is held at it
 const RUN_GAS = 40_000_000n;
 const PRICE = parseEther("150"); // ten tickets raise 1,500 test USD, the Portal's launch floor
 const TICKETS = 10;
-const VETOERS = [1, 4, 8];
+// The last ticket has the shortest path in the Merkle tree, so it is the one a careless proof would give away.
+const VETOERS = [1, 4, TICKETS - 1];
 const WINDOW = 600;
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -70,6 +74,8 @@ const files = {
 const routerAbi = parseAbi([
   "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256, uint256, address[], address, uint256)",
 ]);
+
+const vetoAbi = [getAbiItem({ abi: launcherAbi, name: "veto" })];
 
 const chain = createTestClient({ mode: "anvil", chain: bscTestnet, transport: http(RPC, { timeout: 60_000, retryCount: 6 }) })
   .extend(publicActions)
@@ -215,9 +221,10 @@ async function relayVetoes(sale: Address, identities: Awaited<ReturnType<typeof 
   const commitments = await chain.readContract({ ...read, functionName: "getCommitments" });
   const scope = await chain.readContract({ ...read, functionName: "scopeOf", args: [1n] });
   let proof = "";
+  const inputs: Hex[] = [];
   for (const [n, i] of VETOERS.entries()) {
     proof = encodeProof(await proveVeto(identities[i], commitments, scope));
-    await once(`Black ball ${n + 1}`, async () => {
+    const ball = await once(`Black ball ${n + 1}`, async () => {
       const { ok, hash, error } = await relay(proof);
       check(ok && hash !== undefined, `the relayer sends a veto: ${error}`);
       await mined(hash);
@@ -225,7 +232,17 @@ async function relayVetoes(sale: Address, identities: Awaited<ReturnType<typeof 
       check(!participants.some((address) => address.toLowerCase() === from.toLowerCase()), "no participant's wallet signs a veto");
       return { detail: "sent by the relayer", hash };
     });
+    check(ball.hash !== undefined, "a sent veto has a hash");
+    inputs.push((await chain.getTransaction({ hash: ball.hash })).input);
   }
+  await once("Same shape", async () => {
+    const shapes = inputs.map((data) => {
+      const { args } = decodeFunctionData({ abi: vetoAbi, data });
+      return `${args[1].merkleTreeDepth} levels, ${size(data)} bytes`;
+    });
+    check(new Set(shapes).size === 1, `every vote looks the same: ${shapes.join("; ")}`);
+    return { detail: `all three votes are ${shapes[0]}` };
+  });
   await once("Same ball again", async () => {
     check(!(await relay(proof)).ok, "a second veto from the same ticket is refused");
     return { detail: "refused" };
@@ -285,8 +302,10 @@ async function runSale(deployer: PrivateKeyAccount, factory: Address) {
   });
   await once("Backer claims", async () => {
     await fund(deployer, backers[2].address, GAS.small);
+    const held = () => chain.readContract({ address: TEST_USD, abi: usdAbi, functionName: "balanceOf", args: [backers[2].address] });
+    const before = await held(); // The same wallet may have claimed in an earlier run.
     const { transactionHash } = await send(backers[2], sale, launcherAbi, "claimVetoShare");
-    const share = await chain.readContract({ address: TEST_USD, abi: usdAbi, functionName: "balanceOf", args: [backers[2].address] });
+    const share = (await held()) - before;
     check(share === amount / BigInt(TICKETS), "each ticket gets a tenth");
     return { detail: usd(share), hash: transactionHash };
   });

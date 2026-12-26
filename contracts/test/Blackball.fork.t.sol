@@ -128,7 +128,12 @@ contract BlackballForkTest is Test {
         launcher.veto(1, p0);
         vm.expectRevert(BlackballLauncher.AlreadyVetoed.selector);
         launcher.veto(1, p0);
-        launcher.veto(1, _prove(launcher, 1, 1, commitments));
+        // The last ticket has a shorter path. The sale only takes it at full depth, like every other vote.
+        ISemaphore.SemaphoreProof memory short = _prove(launcher, TICKETS - 1, 1, commitments, true);
+        assertLt(short.merkleTreeDepth, p0.merkleTreeDepth);
+        vm.expectRevert(BlackballLauncher.InvalidProof.selector);
+        launcher.veto(1, short);
+        launcher.veto(1, _prove(launcher, TICKETS - 1, 1, commitments));
         vm.stopPrank();
         // What the web app and relayer rely on.
         assertEq(launcher.getSpentNullifiers(1).length, 2);
@@ -252,16 +257,27 @@ contract BlackballForkTest is Test {
         internal
         returns (ISemaphore.SemaphoreProof memory)
     {
+        return _prove(launcher, i, id, commitments, false);
+    }
+
+    function _prove(
+        BlackballLauncher launcher,
+        uint256 i,
+        uint256 id,
+        uint256[] memory commitments,
+        bool short
+    ) internal returns (ISemaphore.SemaphoreProof memory) {
         string memory list = vm.toString(commitments[0]);
         for (uint256 j = 1; j < commitments.length; ++j) {
             list = string.concat(list, ",", vm.toString(commitments[j]));
         }
-        string[] memory cmd = new string[](5);
+        string[] memory cmd = new string[](short ? 6 : 5);
         cmd[0] = "node";
         cmd[1] = "test/prove.mjs";
         cmd[2] = string.concat("secret-", vm.toString(i));
         cmd[3] = vm.toString(launcher.scopeOf(id));
         cmd[4] = list;
+        if (short) cmd[5] = "short";
         return abi.decode(vm.ffi(cmd), (ISemaphore.SemaphoreProof));
     }
 
