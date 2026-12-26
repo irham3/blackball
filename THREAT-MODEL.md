@@ -50,4 +50,4 @@ In our first testnet deployment a proof from ticket 9 or 10 of a ten ticket sale
 
 No audit.
 
-The relayer takes five requests a minute from one address and sends about ten votes per 100 blocks. Someone with a ticket and many addresses can still use up its gas. Votes can then be sent from any wallet.
+The relayer takes five requests a minute from one address and sends about ten votes per 100 blocks. That budget is shared by all sales. Someone who opens a sale and buys its tickets can use it up with valid votes and keep the relayer from sending yours before the deadline, or spend its gas. A vote can then only go out from a wallet, which is public.

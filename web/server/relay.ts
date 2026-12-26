@@ -7,7 +7,7 @@ import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
 import { BLACKBALL_FACTORY } from "../src/flap.ts";
 import { decodeProof } from "../src/proof-format.ts";
-import { allowAnotherVote, allowVisitor } from "./limit.ts";
+import { allowVisitor, withinBudget } from "./limit.ts";
 
 export interface RelayEnv {
   FACTORY?: string;
@@ -62,14 +62,15 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
     // Simulation rejects invalid and repeated proofs before any gas is paid.
     const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [BigInt(id), decoded] } as const;
     await client.simulateContract(call);
-    if (!(await allowAnotherVote(client, account.address))) throw new Error("The relayer is busy. Try again in a minute.");
-    // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
-    // some nodes would then ask for a balance that covers 50 million gas.
-    const gasPrice = await client.getGasPrice();
-    const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract({ ...call, gasPrice });
-    // Held until mined, so a later copy fails in simulation.
-    await client.waitForTransactionReceipt({ hash });
-    return hash;
+    return await withinBudget(client, account.address, async () => {
+      // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
+      // some nodes would then ask for a balance that covers 50 million gas.
+      const gasPrice = await client.getGasPrice();
+      const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract({ ...call, gasPrice });
+      // Held until mined, so a later copy fails in simulation.
+      await client.waitForTransactionReceipt({ hash });
+      return hash;
+    });
   } finally {
     inFlight.delete(decoded.nullifier);
   }
