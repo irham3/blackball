@@ -318,6 +318,11 @@ if "base" in passes:
     shot("base")
     mine.hide_render = False
     everything()
+if "cut" in passes:
+    # Where the box is in the picture, so the page can let the room around it go dark
+    only_seen([o for o in scene.objects if o is not table and o is not mine])
+    shot("cut", True)
+    everything()
 if "rows" in passes:
     crop(WIN[0], WIN[1] - 6, WIN[2], WIN[3] + 12)
     only_seen(row_balls)

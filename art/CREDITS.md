@@ -9,4 +9,4 @@ The ballot box, the balls and the table are our own Blender models, rendered wit
 | Smudges on brass, wax and balls | [Surface Imperfections 003](https://ambientcg.com/view?id=SurfaceImperfections003) | ambientCG |
 | Slip in the box and paper on the page | [Paper 005](https://ambientcg.com/view?id=Paper005) | ambientCG |
 
-To render a layout, put the scans in one folder and run `art/run.sh <layout> <out> <scans> <scale> <samples> <passes>`. Then `python3 art/pack.py <out>` writes the web pictures and `web/src/box.json`.
+To render a layout, put the scans in one folder and run `art/run.sh <layout> <out> <scans> <scale> <samples> <passes>`, with `base,rows,red,lid,cut` as the passes. Then `python3 art/pack.py <out>` writes the web pictures and `web/src/box.json`.
