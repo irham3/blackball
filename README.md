@@ -7,7 +7,7 @@ Blackball lets the buyers of a new token on Flap block its creator's payouts in 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
 
-**Live app:** https://blackball-seven.vercel.app · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
+**Live app:** https://blackball-veto.pages.dev · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
 Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
@@ -21,7 +21,7 @@ A token creator collects trade tax. Backers who think the money is being misused
 
 ## Try it
 
-Open the [live app](https://blackball-seven.vercel.app), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-seven.vercel.app/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
+Open the [live app](https://blackball-veto.pages.dev), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-veto.pages.dev/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
 
 ## How it works
 
@@ -162,7 +162,19 @@ cd web && npm run deploy:testnet
 
 It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and returns the unused gas to that key. The relayer keeps enough for about 20 more votes. A second sale for visitors opens only if the key can pay another Portal fee, so start with 0.014 tBNB to get both. Point the site at your own factory with `VITE_FACTORY` and `FACTORY`; without them it uses the one under [Addresses](#addresses). The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, or you add tBNB later for the second sale, run it again. Finished steps and the keys made for the run are saved in `web/.env.testnet-run.json`, which git also ignores.
 
-To deploy the contracts alone with a keystore:
+### Host the site
+
+The site and the relayer run on Cloudflare Pages. From `web/`:
+
+```bash
+npm run build && npx wrangler pages deploy
+```
+
+Set the relayer's key with `npx wrangler pages secret put RELAYER_KEY`, then deploy again. `functions/api/veto.ts` is the Cloudflare entry and `api/veto.ts` the Node one; both call `server/relay.ts`.
+
+### Deploy the contracts alone
+
+With a keystore:
 
 ```bash
 cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url https://bsc-testnet-rpc.publicnode.com --account <keystore> --broadcast

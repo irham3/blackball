@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getContractAddress, keccak256 } from "viem";
-import { decodeProof, encodeProof } from "../src/proof.ts";
+import { decodeProof, encodeProof } from "../src/proof-format.ts";
 import { cloneInitCode, mineSalt } from "../src/salt.ts";
 
 test("mined salt gives a token address ending in 7777", async () => {
