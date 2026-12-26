@@ -75,7 +75,7 @@ section[id]{scroll-margin-top:0}
 
 /* Sale desk */
 .desk{min-height:100svh;background:#efe4ca;padding:112px clamp(18px,5vw,72px) 72px;display:grid;grid-template-columns:1.45fr 1fr;grid-template-rows:auto 1fr;gap:36px clamp(28px,4vw,60px);align-items:start}
-.head{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,42ch);gap:10px 40px;align-items:end;justify-content:space-between}.head p{color:var(--soft)}
+.head{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,54ch);gap:10px 40px;align-items:end;justify-content:space-between}.head p{color:var(--soft)}
 .bench{background:url(/art/wood.jpg);background-size:cover;padding:clamp(16px,2.4vw,32px);box-shadow:0 2px 0 rgb(255 190 140/.45) inset,0 26px 44px rgb(60 25 10/.42);border-radius:6px;color:var(--ivory)}
 .sockets{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1.6vw,22px);background:url(/art/baize.jpg);padding:clamp(14px,2.6vw,36px);box-shadow:0 12px 24px rgb(2 10 24/.7) inset;border-radius:4px}
 .sockets li{aspect-ratio:1;position:relative;border-radius:50%;background:radial-gradient(circle at 50% 35%,#07182b,#133457 72%);box-shadow:0 -2px 0 rgb(150 200 240/.22) inset}
@@ -107,7 +107,7 @@ section[id]{scroll-margin-top:0}
 
 /* Live sales */
 .desk>.live,.desk>aside{min-width:0}.desk>aside{display:grid;gap:36px}.desk .muted{color:var(--soft)}.desk .warning,.status.failed{color:#8c1f12}
-.wallet{justify-self:end;text-align:right}.status{margin-top:12px;min-height:1.5em;overflow-wrap:anywhere}
+.wallet{justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:14px;text-align:right}.wallet .status{flex-basis:100%;margin:0}@media (max-width:700px),(max-aspect-ratio:1/1){.wallet{justify-self:start;justify-content:flex-start;text-align:left}}.status{margin-top:12px;min-height:1.5em;overflow-wrap:anywhere}
 .sale,.create,.desk>.live>p.sheet{background:#fffaf0;padding:clamp(20px,2.6vw,38px);box-shadow:0 1px 0 #fff inset,0 22px 38px rgb(80 45 20/.28)}
 .sale h2,.create h2,.recent h2{font:400 1.8rem/1.15 var(--text)}.sale h3{font:400 1.35rem/1.2 var(--text)}.sale .role{font-weight:650}
 .box{margin:22px 0 0;background:url(/art/wood.jpg);background-size:cover;padding:clamp(12px,1.6vw,20px);border-radius:6px;color:var(--ivory)}.box figcaption{margin-top:10px}

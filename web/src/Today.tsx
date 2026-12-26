@@ -5,10 +5,10 @@ import { useRef, useState } from "react";
 import { REPO, still } from "./shared.tsx";
 
 const TAGS: [boolean, string, string][] = [
-  [true, "Real Flap launch", "Tested on a local copy of BSC testnet, against Flap’s own Portal"],
+  [true, "Real Flap launch", "The last ticket launched a token through Flap’s own Portal"],
   [true, "Real proofs", "Semaphore proofs made in the browser and checked by the contract"],
-  [true, "Full sale in the app", "Create, buy, launch, vote, settle and claim, run on that copy"],
-  [false, "Public testnet", "Contracts are not deployed there yet"],
+  [true, "Full sale in the app", "Create, buy, launch, vote, settle and claim, tested on a local copy of BSC testnet"],
+  [true, "Public testnet", "Our script ran one whole sale there, down to a blocked payout"],
   [false, "Audit", "None. Use test money only."],
 ];
 const COMMAND = "git clone --recurse-submodules https://github.com/irham3/blackball";
@@ -63,6 +63,7 @@ export function Today() {
         <button className="slip code" onClick={copy}><code>{COMMAND}</code>{copied ? <Check size={20} aria-label="Copied" /> : <Copy size={20} aria-label="Copy the command" />}</button>
         <div className="links">
           <a href="#desk">Open the sale desk<ArrowRight size={18} /></a>
+          <a href={`${REPO}/blob/main/docs/testnet-run.md`}>See the testnet run<ArrowRight size={18} /></a>
           <a href={REPO}>Read the code<ArrowRight size={18} /></a>
           <a href={`${REPO}/blob/main/README.md`}>Read the limits<ArrowRight size={18} /></a>
         </div>

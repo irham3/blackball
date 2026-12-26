@@ -2,6 +2,8 @@ import { parseAbi, parseAbiParameters, zeroAddress, type Address } from "viem";
 
 export const PORTAL: Address = "0x000042108465206185A077Edc3F3fd2b49060000";
 export const TOKEN_IMPL: Address = "0x7777c57ff7dc441c1715b2e36fa581c48B782222";
+/** Our factory on BSC testnet. Its address is public, so the site and the relayer need no setting for it. */
+export const BLACKBALL_FACTORY: Address = "0x26002cb7C3741AA1982d51Eae38d9BB610F47D73";
 /** The dollar Flap's testnet Portal launches against. Anyone can mint it and it has no value. */
 export const TEST_USD: Address = "0x190C989D5665a0e404B444b53CAE9AbCfb600157";
 

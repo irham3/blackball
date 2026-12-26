@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { zeroAddress, type Address } from "viem";
-import { connect, FACTORY, listSales } from "./chain.ts";
+import type { Address } from "viem";
+import { connect, listSales } from "./chain.ts";
 import { CreateSale } from "./CreateSale.tsx";
 import { ExampleSale } from "./ExampleSale.tsx";
 import { saleFromUrl } from "./route.ts";
@@ -9,20 +9,21 @@ import { useSale } from "./useSale.ts";
 
 /** Everything that touches the chain. */
 export default function Desk() {
+  const [example, setExample] = useState(false);
   return (
     <section className="desk" id="sales">
-      {FACTORY === zeroAddress ? <ExampleSale /> : <LiveDesk />}
+      {example ? <ExampleSale onLeave={() => setExample(false)} /> : <LiveDesk onExample={() => setExample(true)} />}
     </section>
   );
 }
 
-function LiveDesk() {
+function LiveDesk({ onExample }: { onExample: () => void }) {
   const [account, setAccount] = useState<Address>();
   const [connectError, setConnectError] = useState<string>();
   const [selected, setSelected] = useState(saleFromUrl);
-  const [sales, setSales] = useState<readonly Address[]>([]);
+  const [sales, setSales] = useState<readonly Address[]>();
   const [listFailed, setListFailed] = useState(false);
-  const address = selected ?? sales[0];
+  const address = selected ?? sales?.[0];
   const { sale, error, refresh } = useSale(address, account);
 
   const loadSales = useCallback(() => {
@@ -65,6 +66,9 @@ function LiveDesk() {
           >
             {account ? `${account.slice(0, 6)}…${account.slice(-4)}` : "Connect wallet"}
           </button>
+          <button className="slip" onClick={onExample}>
+            Try an example without a wallet
+          </button>
           {connectError && !account && (
             <p className="status failed" role="alert">
               {connectError} The practice vote on the first page works without one.
@@ -80,8 +84,8 @@ function LiveDesk() {
               <button className="slip dark" onClick={() => void refresh()}>
                 Try again
               </button>
-              {selected && sales[0] && selected !== sales[0] && (
-                <button className="slip" onClick={() => open(sales[0]!)}>
+              {selected && sales?.[0] && selected !== sales[0] && (
+                <button className="slip" onClick={() => open(sales[0])}>
                   Show the latest sale
                 </button>
               )}
@@ -89,8 +93,8 @@ function LiveDesk() {
           </div>
         )}
         {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
-        {!sale && !error && address && <div className="skeleton" role="status" aria-label="Reading the sale" />}
-        {!address && !listFailed && <p className="sheet">No sales yet. Create the first one below</p>}
+        {!sale && !error && !listFailed && (address || !sales) && <div className="skeleton" role="status" aria-label="Reading the sale" />}
+        {sales?.length === 0 && !address && <p className="sheet">No sales yet. Create the first one below</p>}
       </div>
       <aside>
         {listFailed && (
@@ -102,7 +106,7 @@ function LiveDesk() {
           </div>
         )}
         <CreateSale account={account} onCreated={open} />
-        {sales.length > 0 && (
+        {sales && sales.length > 0 && (
           <nav aria-label="Recent sales" className="recent">
             <h2>Recent sales</h2>
             <ul>
