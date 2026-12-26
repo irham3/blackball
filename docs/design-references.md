@@ -17,8 +17,8 @@ Principles only. No layout, asset, illustration or wording is copied.
 
 - Warm black and ivory. Oxblood appears only on a blocked payout. BNB Chain and Flap keep their own logo colours.
 - Schibsted Grotesk for text, Red Hat Mono for addresses, amounts and code.
-- The controls sit on the front of the box, which is drawn in Three.js at one unit per CSS pixel.
-- "Pause motion" stops the box. Reduced motion shows results at once. Without WebGL the box is a flat panel that still works.
+- The controls sit on the front of the box, a Cycles render with real buttons laid over it.
+- Motion plays once after an action. Reduced motion shows results at once. Without the pictures the controls still work.
 
 ## Sources
 
@@ -32,4 +32,4 @@ Opened at 1280x800 on 26 December 2026.
 | [Linear](https://linear.app) | A neutral dark interface with an ivory main button |
 | [Safe](https://safe.global) | A short claim backed by facts from the chain |
 
-All of it is drawn in code. The ball and table pictures were rendered from the same scene.
+The box, balls, table and brass frames come from our own Blender scene in `art/`.

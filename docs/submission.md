@@ -35,7 +35,7 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Requirement or rubric line | Where it is met | State |
 |---|---|---|
 | Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on BSC testnet: [factory](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [every transaction](testnet-run.md) |
-| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "Who can read what" on the site | Met |
+| Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "What stays private" in the [docs](https://blackball-app.pages.dev/#docs) | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
 | Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met. The script ran the flow on public testnet ([links](testnet-run.md)); the web app's own buttons were tested on a local fork |
 | Codebase link | https://github.com/irham3/blackball | Met |
