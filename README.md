@@ -7,7 +7,7 @@ Blackball lets the buyers of a new token on Flap block its creator's payouts in 
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1a1411)](LICENSE)
 
-**App:** https://blackball-app.pages.dev. The video is not published yet. See also the [threat model](THREAT-MODEL.md) and the [submission checklist](docs/submission.md).
+**App:** https://blackball-app.pages.dev. **Film:** [2:09 on YouTube](https://youtu.be/IZyBBjbb8uY). See also the [threat model](THREAT-MODEL.md) and the [submission checklist](docs/submission.md).
 
 Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
