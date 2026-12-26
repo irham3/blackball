@@ -29,7 +29,7 @@ export function allowVisitor(address: string, now = Date.now()) {
   return true;
 }
 
-/** Votes this copy of the code is sending now, which the chain does not show yet. */
+/** Votes this copy of the code is about to send. Once a node has one, it counts as pending on the chain. */
 let sending = 0;
 
 /**
@@ -51,7 +51,7 @@ export async function withinBudget<T>(client: PublicClient, relayer: Address, se
 async function votesSent(client: PublicClient, relayer: Address) {
   const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
   const [now, before] = await Promise.all([
-    client.getTransactionCount({ address: relayer, blockNumber }),
+    client.getTransactionCount({ address: relayer, blockTag: "pending" }),
     client.getTransactionCount({ address: relayer, blockNumber: blockNumber - BLOCKS }),
   ]);
   return now - before;
