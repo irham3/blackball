@@ -7,27 +7,27 @@ import { EXPLORER, short, still } from "./shared.tsx";
 const STEPS = [
   {
     title: "The tax collects in the sale",
-    text: `The token had launched at ${RUN.launchedAt} UTC. ${RUN.trades} trades later, their tax sat in the sale contract`,
+    text: `The token had launched at ${RUN.launchedAt} UTC. ${RUN.trades} trades later, their tax sat in the sale contract.`,
     tx: RUN.tx.tax,
   },
   {
     title: "The creator asks for it",
-    text: `Asking is the only way to get it. The buyers now have ${RUN.windowMinutes} minutes`,
+    text: `Asking is the only way to get it. The buyers now have ${RUN.windowMinutes} minutes to object.`,
     tx: RUN.tx.ask,
   },
   {
     title: "Three buyers object",
-    text: "The relayer sends each vote from its own wallet, so no buyer signs anything",
+    text: "The relayer sends each vote from its own wallet, so no buyer signs anything.",
     tx: RUN.votes[2]!,
   },
   {
     title: "The payout is blocked",
-    text: "Three of ten was the limit set when the sale opened. The creator gets nothing",
+    text: "Three of ten was the limit set when the sale opened. The creator gets nothing.",
     tx: RUN.tx.settle,
   },
   {
     title: "Ten buyers split it",
-    text: `Each ticket can claim ${SHARE}. In our run the wallet marked here has done so`,
+    text: `Each ticket can claim ${SHARE}. In our run the wallet marked here has done so.`,
     tx: RUN.tx.claim,
   },
 ];
@@ -48,14 +48,14 @@ const VOTES_AT: Record<Size, [x: number, y: number][]> = {
     [84, 55],
   ],
   low: [
-    [46, 46],
-    [68, 60],
-    [88, 44],
+    [44, 57],
+    [66, 51],
+    [87, 57],
   ],
   wide: [
-    [42, 52],
-    [64, 60],
-    [86, 50],
+    [50, 63],
+    [70, 52],
+    [87, 60],
   ],
 };
 
@@ -101,14 +101,14 @@ export function Payout() {
       balls.forEach((ball, i) =>
         tl.fromTo(
           ball,
-          { x: 520 + i * 70, y: -170, rotation: 200, opacity: 0 },
-          { x: 0, y: 0, rotation: 0, opacity: 1, duration: 0.3, ease: "power2.out" },
+          { x: 520 + i * 70, y: -170, opacity: 0 },
+          { x: 0, y: 0, opacity: 1, duration: 0.3, ease: "power2.out" },
           2 + i * 0.26,
         ),
       );
       tl.to(
         balls,
-        { x: phone ? 260 : 560, opacity: 0, rotation: 160, duration: 0.3, stagger: 0.05, ease: "power2.in" },
+        { x: phone ? 260 : 560, opacity: 0, duration: 0.3, stagger: 0.05, ease: "power2.in" },
         3,
       );
       tl.to(state, { red: 1, duration: 0.42 }, 3.18);

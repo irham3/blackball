@@ -15,7 +15,6 @@ const Desk = lazy(() => import("./Desk.tsx"));
 const ExampleSale = lazy(() => import("./ExampleSale.tsx"));
 
 const HOME_LINKS = [
-  ["#rule", "What it changes"],
   ["#run", "A real payout"],
   ["#onchain", "A vote on chain"],
   ["#sale", "Plan a sale"],

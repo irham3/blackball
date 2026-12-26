@@ -1,0 +1,248 @@
+{
+ "wide": {
+  "w": 1280,
+  "h": 640,
+  "face": [
+   44,
+   151,
+   1192,
+   298
+  ],
+  "slip": [
+   82,
+   179,
+   212,
+   244
+  ],
+  "win": [
+   330,
+   266,
+   588,
+   80
+  ],
+  "plate": [
+   950,
+   177,
+   252,
+   246
+  ],
+  "rows": 1,
+  "lid": [
+   892,
+   12,
+   211,
+   91
+  ],
+  "balls": [
+   [
+    373.2,
+    303.3
+   ],
+   [
+    429.1,
+    303.3
+   ],
+   [
+    484.9,
+    303.3
+   ],
+   [
+    540.7,
+    303.3
+   ],
+   [
+    596.6,
+    303.3
+   ],
+   [
+    652.4,
+    303.3
+   ],
+   [
+    708.2,
+    303.3
+   ],
+   [
+    764.1,
+    303.3
+   ],
+   [
+    819.9,
+    303.3
+   ],
+   [
+    875.7,
+    303.3
+   ]
+  ],
+  "r": 26.2,
+  "frames": 50,
+  "cols": 6,
+  "px": 2560,
+  "blur": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAwBACdASogABAAPu1kqU2ppaQiMAgBMB2JYwCdMoADTf8sja8J6qXv4AAA/qvkhGtYlkP+5+0q8/HByMLiqs3m5iZaCPpZaAhn/JwairB97iR9r2rzv2Z7UFdgDLl+PEz/Pvceqce088/XlqU13Su646FFpRt8AAA="
+ },
+ "low": {
+  "w": 784,
+  "h": 430,
+  "face": [
+   20,
+   82,
+   744,
+   200
+  ],
+  "slip": [
+   42,
+   104,
+   132,
+   156
+  ],
+  "win": [
+   200,
+   158,
+   356,
+   50
+  ],
+  "plate": [
+   584,
+   100,
+   162,
+   164
+  ],
+  "rows": 1,
+  "lid": [
+   569,
+   8,
+   126,
+   49
+  ],
+  "balls": [
+   [
+    228.3,
+    183.4
+   ],
+   [
+    261.7,
+    183.4
+   ],
+   [
+    295.0,
+    183.4
+   ],
+   [
+    328.4,
+    183.4
+   ],
+   [
+    361.7,
+    183.4
+   ],
+   [
+    395.1,
+    183.4
+   ],
+   [
+    428.5,
+    183.4
+   ],
+   [
+    461.8,
+    183.4
+   ],
+   [
+    495.2,
+    183.4
+   ],
+   [
+    528.5,
+    183.4
+   ]
+  ],
+  "r": 16.0,
+  "frames": 50,
+  "cols": 6,
+  "px": 1568,
+  "blur": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAACQBACdASogABEAPu1mq0+ppSOiMBgIATAdiWcAAC5IcuRiZ3c+wAJpZPFMq8AAy0sxKC4qNUpxUrLI6/BSFvdbPOYOfr0G/gfdNjBK+NqxyYFlaBiM59Puw/qiw4cmdWVxoqrZDWAOQJg2FFDgiqWxAmAAAA=="
+ },
+ "phone": {
+  "w": 375,
+  "h": 735,
+  "face": [
+   14,
+   84,
+   347,
+   576
+  ],
+  "slip": [
+   32,
+   104,
+   311,
+   84
+  ],
+  "win": [
+   32,
+   276,
+   311,
+   122
+  ],
+  "plate": [
+   32,
+   506,
+   311,
+   136
+  ],
+  "rows": 2,
+  "lid": [
+   197,
+   8,
+   126,
+   51
+  ],
+  "balls": [
+   [
+    71.1,
+    307.3
+   ],
+   [
+    129.3,
+    307.3
+   ],
+   [
+    187.5,
+    307.3
+   ],
+   [
+    245.7,
+    307.3
+   ],
+   [
+    303.9,
+    307.3
+   ],
+   [
+    71.1,
+    370.6
+   ],
+   [
+    129.3,
+    370.6
+   ],
+   [
+    187.5,
+    370.6
+   ],
+   [
+    245.7,
+    370.6
+   ],
+   [
+    303.9,
+    370.6
+   ]
+  ],
+  "r": 16.5,
+  "frames": 50,
+  "cols": 6,
+  "px": 900,
+  "blur": "data:image/webp;base64,UklGRhYBAABXRUJQVlA4IAoBAADwBgCdASogAD4APulipk2pJaOiN/K4ASAdCWUAwNw8kpRiPH7dqfMJfUt6qH2/zbdreA1GMD65WHVvQvy7FoAAAP5acPXbFwinY1ugBTyHNpr9xmZ5vmHggHeHL1FKpF5nDIOwUzW8lQiTMMSCr0t67Czwk027GXRKrbJWPEgNAyjGRBywdz7OW+NsxOAZLe9EJ625meNvppRYkc9CqXlg2ctoWyJwH449OSD+rS/b9UB+YwiZQ5A3/7fL5wKlYjTMOOKUoNY/9kNZTyW7Zd7mVX5BixY4XwCp14pdYU7o7qJr4UCo32QSsAWDNAhnNv1gu26hY+RZupNYEvNJqkDAochyLFGNTjnGAA=="
+ }
+}

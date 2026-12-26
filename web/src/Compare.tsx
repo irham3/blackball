@@ -32,7 +32,7 @@ export function Compare() {
             <p>Each trade pays a 3% tax</p>
             <div className="ticks" aria-hidden="true">
               {["Buy", "Sell", "Buy", "Buy"].map((side, i) => (
-                <div key={i} style={{ animationDelay: `${i * -1.5}s` }}>
+                <div key={i}>
                   <span>{side}</span>
                   <span>3%</span>
                 </div>
@@ -92,8 +92,8 @@ export function Compare() {
         <p className="sum">
           <Say>
             {flap
-              ? "The tax goes straight to the creator, so a buyer who objects has nothing to stop"
-              : "Flap still runs the launch and the trading. Blackball is the contract that receives the tax and counts the votes"}
+              ? "The tax goes straight to the creator, so a buyer who objects has nothing to stop."
+              : "Flap still runs the launch and the trading. Blackball is the contract that receives the tax and counts the votes."}
           </Say>
         </p>
       </div>

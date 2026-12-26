@@ -11,7 +11,7 @@
   --ox: #7f1a1b;
   --iv: url(/art/ivory.webp);
   --bk: url(/art/black.webp);
-  --grain: url(/art/grain.svg);
+  --grain: url(/art/paper.webp);
   --sans: "Schibsted Grotesk Variable", sans-serif;
   --mono: "Red Hat Mono Variable", monospace;
   --pad: 40px;
@@ -113,7 +113,6 @@ button {
   gap: 30px;
   padding: 0 var(--pad);
   background: var(--bg);
-  border-bottom: 1px solid #241d18;
 }
 .brand {
   display: flex;
@@ -187,7 +186,6 @@ button {
   padding: 3px;
   border-radius: 8px;
   background: #0c0908;
-  box-shadow: inset 0 0 0 1px #ffffff17;
 }
 .seg label {
   position: relative;
@@ -239,21 +237,19 @@ button {
 }
 /* hero */
 .hero {
-  height: calc(100svh - 60px);
-  min-height: 660px;
-  max-height: 920px;
+  position: relative;
+  min-height: calc(100svh - 60px);
   display: flex;
   flex-direction: column;
-  background: radial-gradient(60% 60% at 38% 52%, #3a2e25 0, #1d1612 46%, transparent 78%), var(--bg);
-  overflow: hidden;
+  overflow: clip;
 }
 .say {
   display: grid;
-  grid-template-columns: auto minmax(280px, 400px);
+  grid-template-columns: auto minmax(280px, 410px);
   justify-content: space-between;
   gap: 40px;
   align-items: end;
-  padding: 40px var(--pad) 0;
+  padding: clamp(18px, 4svh, 44px) var(--pad) 0;
   max-width: 1360px;
   width: 100%;
   margin: 0 auto;
@@ -269,253 +265,375 @@ button {
   color: #d6cbb9;
   padding-bottom: 5px;
 }
+.say img,
+.source img {
+  display: inline-block;
+  height: 2.1em;
+  width: auto;
+  margin: -0.7em -0.45em -0.7em -0.4em;
+  vertical-align: middle;
+  /* The logos carry a near-black plate. Lighten lets the wood through it. */
+  mix-blend-mode: lighten;
+}
+/* The picture is laid out in its own pixels: --u is one of them. */
 .stage {
   flex: 1;
-  position: relative;
+  width: min(100%, 1560px, (100svh - 232px) * 2.44);
+  margin: 12px auto 0;
+  container-type: inline-size;
   min-height: 0;
 }
-.stage canvas {
+.ballot {
+  --u: calc(100cqw / var(--w));
+  position: relative;
+  height: calc(var(--u) * 522);
+  font-size: calc(var(--u) * 15);
+}
+.photo {
+  background-size: 100% 100%;
   position: absolute;
   left: 0;
-  top: -150px;
+  top: 0;
   width: 100%;
-  height: calc(100% + 150px);
-  mask: linear-gradient(#0000, #000 210px);
-  opacity: 0;
-  transition: opacity 0.5s;
+  height: auto;
+  mask:
+    linear-gradient(#0000, #000 4%, #000 76%, #0000),
+    linear-gradient(90deg, #0000, #000 3%, #000 97%, #0000);
+  mask-composite: intersect;
 }
-.stage canvas.on {
-  opacity: 1;
-}
-.face {
+.lid {
   position: absolute;
-  left: var(--fx, 44px);
-  right: var(--fx, 44px);
-  bottom: 40px;
-  max-width: 1360px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: 212px minmax(0, 1fr) 254px;
-  gap: 34px;
-  padding: 28px 34px 26px 38px;
-  height: 300px;
+  mask: linear-gradient(#0000, #000 12%);
 }
-.slip {
-  position: relative;
+.ballot .slip {
+  position: absolute;
   overflow: hidden;
-  border-radius: 7px;
-  perspective: 900px;
-  background: #0a0807;
+  border-radius: calc(var(--u) * 5);
 }
-.paper {
+.ballot .paper {
   position: absolute;
   inset: 0;
-  padding: 18px 18px 16px;
-  background: var(--grain), linear-gradient(170deg, #f6efe1, #ddd1bb);
+  padding: 1.25em 1.2em 1.1em;
+  background: none;
+  box-shadow: none;
   color: var(--ink);
   display: flex;
   flex-direction: column;
-  font-size: 15px;
-  box-shadow: inset 0 14px 18px -10px #0007;
 }
-.paper b {
-  font-size: 36px;
+.ballot .paper b {
+  font-size: 2.45em;
   letter-spacing: -0.05em;
-  line-height: 1.05;
+  line-height: 1.08;
   font-weight: 650;
 }
-.paper small {
+.ballot .paper small {
   margin-top: auto;
-  font-size: 14px;
+  font-size: 0.95em;
   line-height: 1.4;
-  color: #4d4339;
+  color: #43392f;
 }
-.paper code {
-  font-size: 14px;
+.ballot .paper code {
+  display: block;
   letter-spacing: -0.03em;
   font-weight: 500;
   color: var(--ink);
 }
-.paper.red {
-  background: var(--grain), linear-gradient(170deg, #8f2020, #6c1314);
+.ballot .paper.red {
+  background: center/100% 100%;
   color: #fbeee0;
   transform: translateY(-104%);
   transition: transform 0.55s var(--ease);
-  box-shadow:
-    inset 0 14px 18px -10px #000a,
-    0 8px 16px #0008;
+  box-shadow: 0 8px 16px #0008;
 }
-.paper.red small,
-.paper.red code {
+.ballot .paper.red small,
+.ballot .paper.red code {
   color: #fbeee0;
 }
-.blocked .paper.red {
+.ballot.blocked .paper.red {
   transform: none;
 }
-.mid {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.verdict,
+.see,
+.yours {
+  position: absolute;
+}
+.verdict {
+  margin-top: calc(var(--u) * 174);
 }
 .verdict b {
   display: block;
-  font-size: 30px;
+  font-size: 2.05em;
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
 .verdict p {
-  color: var(--ivory);
-  font-size: 16px;
-  margin-top: 3px;
+  font-size: 1.1em;
+  margin-top: 0.2em;
 }
-.win {
-  position: relative;
-  height: 80px;
-  margin: auto 0;
-}
-.win i {
+.ballot .win {
   position: absolute;
-  left: 0;
-  top: 0;
-  font: 550 13px/1 var(--sans);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 5);
+}
+.ballot .win span {
+  position: absolute;
+}
+.ballot .win u {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+.yours span {
+  position: absolute;
+  bottom: calc(var(--u) * 4);
+  translate: -50% 0;
+  font: 550 max(12px, 0.88em) / 1 var(--sans);
   background: var(--ivory);
   color: var(--ink);
-  padding: 5px 8px;
+  padding: 0.4em 0.6em;
   border-radius: 4px;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.25s;
-  translate: -50% 0;
-}
-.win i::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
-  background: inherit;
-  rotate: 45deg;
-}
-.win i.on {
-  opacity: 1;
 }
 .see {
+  margin-top: calc(var(--u) * 21);
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1.1em;
 }
 .see p {
-  font-size: 15px;
-  color: #d6cbb9;
   line-height: 1.3;
 }
-.plate {
+.ballot .seg {
+  flex: none;
+  box-shadow: none;
+}
+.ballot .seg span {
+  font-size: calc(var(--u) * 14);
+  padding: 0.55em 1em;
+}
+.ballot .plate {
+  position: absolute;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px;
+  padding: calc(var(--u) * 18);
+}
+.ballot .btn.big {
+  min-height: calc(var(--u) * 52);
+  font-size: calc(var(--u) * 17);
+  padding: 0;
+}
+.next {
+  align-self: center;
+  font-size: 1.07em;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 .step {
   display: grid;
-  gap: 9px;
-  font-size: 15px;
+  gap: 0.6em;
   color: #ded3c1;
 }
 .step > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #0c0908;
-  border-radius: 8px;
-  box-shadow:
-    inset 0 0 0 1px #ffffff17,
-    inset 0 2px 6px #000;
+  background: #060403;
+  border-radius: calc(var(--u) * 8);
 }
 .step button {
-  width: 52px;
-  height: 48px;
+  width: calc(var(--u) * 52);
+  height: calc(var(--u) * 48);
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: inherit;
   transition: background 0.2s;
 }
 .step button:hover {
-  background: #ffffff12;
+  background: #ffffff14;
 }
 .step button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 .step svg {
-  width: 18px;
-  fill: currentColor;
+  width: 1.2em;
+  height: 1.2em;
 }
 .step output {
-  font-size: 26px;
+  font-size: 1.75em;
   font-weight: 600;
 }
-.bar {
-  height: 58px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 36px;
-  padding: 0 var(--pad);
-  border-top: 1px solid #2a221c;
-  background: #171010;
-  font-size: 15px;
+.source {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  bottom: calc(var(--u) * 6);
   color: var(--dim);
 }
-.bar p,
+.source a {
+  color: var(--ivory);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+/* The low picture has less room, so the words are larger against it. */
+.low .ballot {
+  font-size: calc(var(--u) * 13.5);
+  height: calc(var(--u) * 338);
+}
+.stage.low {
+  width: min(100%, (100svh - 112px) * 2.32);
+  margin-top: 2px;
+}
+.low .ballot .paper {
+  padding: 0.8em 0.9em;
+}
+.low .ballot .paper b {
+  font-size: 1.85em;
+}
+.low .verdict {
+  margin-top: calc(var(--u) * 99);
+}
+.low .verdict b {
+  font-size: 1.5em;
+}
+.low .verdict p {
+  font-size: 1em;
+  margin-top: 0;
+}
+.low .ballot .paper > span {
+  white-space: nowrap;
+  font-size: 0.93em;
+}
+.low .yours span {
+  bottom: calc(var(--u) * -5);
+}
+.hero:has(.low) {
+  min-height: 0;
+}
+.low .see {
+  margin-top: calc(var(--u) * 14);
+  gap: 0.8em;
+  align-items: center;
+}
+.low .see p {
+  font-size: 0.95em;
+  line-height: 1.2;
+}
+.low .seg span {
+  font-size: calc(var(--u) * 12.5);
+  padding: 0.5em 0.7em;
+}
+.low .ballot .plate {
+  padding: calc(var(--u) * 11);
+}
+.low .ballot .btn.big {
+  min-height: calc(var(--u) * 42);
+  font-size: calc(var(--u) * 14.5);
+}
+.low .step {
+  gap: 0.35em;
+}
+.low .step button {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 42);
+}
+.low .source {
+  left: calc(var(--u) * 20);
+}
+.stage.phone {
+  width: 100%;
+  margin-top: 4px;
+}
+.phone .ballot {
+  height: calc(var(--u) * 756);
+}
+.phone .ballot .paper {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  align-items: baseline;
+  padding: 0 1em;
+}
+.phone .ballot .paper > span:first-child {
+  grid-column: 1 / -1;
+}
+.phone .ballot .paper b {
+  font-size: 2em;
+}
+.phone .ballot .paper b + span {
+  display: none;
+}
+.phone .ballot .paper small {
+  margin: 0;
+  text-align: right;
+  line-height: 1.25;
+}
+.phone .verdict {
+  margin-top: calc(var(--u) * 204);
+}
+.phone .verdict b {
+  font-size: 1.75em;
+}
+.phone .verdict p {
+  font-size: 1em;
+}
+.phone .see {
+  display: block;
+  margin-top: calc(var(--u) * 19);
+}
+.phone .see .seg {
+  display: flex;
+}
+.phone .see label {
+  flex: 1;
+  text-align: center;
+}
+.phone .see p {
+  margin-top: 0.4em;
+  font-size: 0.95em;
+  line-height: 1.2;
+}
+.phone .next {
+  position: absolute;
+  top: calc(100% + var(--u) * 38);
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.phone .seg span {
+  padding: 0.75em 0.2em;
+}
+.phone .ballot .plate {
+  padding: calc(var(--u) * 12);
+}
+.phone .step {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.phone .step button {
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+}
+.phone .step output {
+  min-width: 1.4em;
+  text-align: center;
+}
+.phone .source {
+  left: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+}
 footer p {
   display: flex;
   align-items: center;
   gap: 10px;
   white-space: nowrap;
 }
-.bar .src {
-  margin-left: auto;
-}
-.bar button {
-  color: var(--ivory);
-  padding: 10px 0;
-  font-weight: 550;
-  white-space: nowrap;
-}
-.bar p img,
 footer p img {
   height: 42px;
   width: auto;
   margin: 0 -6px;
-}
-.flat .face {
-  background: linear-gradient(#372c25, #1d1713);
-  border-radius: 8px;
-  box-shadow: 0 26px 40px #0009;
-}
-.flat .win {
-  background: #93866f;
-  border-radius: 8px;
-  display: flex;
-  align-items: end;
-  justify-content: space-around;
-  padding-bottom: 4px;
-  flex-wrap: wrap;
-}
-.flat .win u {
-  width: 9%;
-  aspect-ratio: 1;
-  background: var(--iv) center/contain no-repeat;
-}
-.flat .win u.k {
-  background-image: var(--bk);
-}
-.flat .plate {
-  background: #1b1714;
-  border-radius: 8px;
 }
 /* The header covers 60px. Padding on the page itself would scroll it whenever a header link gets focus. */
 section {
@@ -542,7 +660,7 @@ section {
   background: var(--grain), #f5eee0;
   border-radius: 10px;
   box-shadow:
-    0 1px 0 #fff inset,
+    0 1px 2px #4a382a40,
     0 24px 50px -26px #4a382a88;
 }
 .route li {
@@ -557,9 +675,6 @@ section {
     padding 0.55s var(--ease),
     opacity 0.35s;
   position: relative;
-}
-.route li + li {
-  box-shadow: -1px 0 0 #cfc2ab;
 }
 .route p {
   color: var(--ink2);
@@ -613,20 +728,6 @@ section {
   background: #e4d9c5;
   border-radius: 5px;
   padding: 7px 11px;
-  animation: tk 6s infinite;
-}
-@keyframes tk {
-  0%,
-  70%,
-  100% {
-    background: #e4d9c5;
-  }
-  10% {
-    background: #cfc0a5;
-  }
-}
-.paused .ticks div {
-  animation: none;
 }
 .split {
   margin-top: auto;
@@ -696,8 +797,8 @@ section {
   padding-top: 60px;
   overflow: hidden;
   background:
-    linear-gradient(90deg, #0e0b09 0, #0e0b09d9 34%, #0e0b0900 62%, #0e0b0980),
-    radial-gradient(46% 66% at 70% 40%, #c9a57d73, #0000 78%),
+    linear-gradient(90deg, #0e0b09 0, #0e0b09e6 24%, #0e0b0933 50%, #0e0b0900 70%),
+    linear-gradient(#0e0b09, #0e0b0900 24% 80%, #0e0b09),
     url(/art/table.webp) center/cover;
 }
 .pin .wrap {
@@ -786,8 +887,9 @@ section {
   position: absolute;
   inset: 2px;
   box-shadow:
-    14px 26px 40px #000b,
-    3px 5px 8px #0008;
+    1px 1px 1px #0009,
+    3px 4px 5px #0007,
+    16px 22px 34px #0009;
   transition: opacity 0.2s;
 }
 .cut.sheet::before {
@@ -804,12 +906,12 @@ section {
   left: 0;
   right: 0;
   height: 996%;
-  background: var(--grain), linear-gradient(165deg, #f8f1e3, #dccfb8);
+  background: var(--grain), linear-gradient(140deg, #f1e7d3, #d3c3a6 88%);
   color: var(--ink);
   padding: 5.5% 6.5%;
 }
 .strip .full.rd {
-  background: var(--grain), linear-gradient(165deg, #932323, #681213);
+  background: var(--grain), linear-gradient(140deg, #8c1f20, #5a0f10 88%);
   color: #fbeee0;
   clip-path: inset(0 0 calc(100% - var(--r, 0) * 1%) 0);
 }
@@ -865,21 +967,22 @@ section {
   font: 550 14px var(--sans);
   color: #4d4339;
 }
+/* The picture is 3.2 balls wide, because the shadow is in it. */
 .balls u {
+  --d: 74px;
   position: absolute;
-  width: 78px;
-  height: 78px;
-  margin: -39px;
-  background: var(--bk) center/contain no-repeat;
-  filter: drop-shadow(10px 16px 10px #000a);
+  width: calc(var(--d) * 3.2);
+  height: calc(var(--d) * 3.2);
+  margin: calc(var(--d) * -1.6);
+  background: url(/art/black-on-table.webp) center/contain no-repeat;
   text-decoration: none;
   opacity: 0;
 }
 .balls span {
   position: absolute;
   left: 50%;
-  top: 100%;
-  translate: -50% 6px;
+  top: calc(50% + var(--d) / 2);
+  translate: -50% 9px;
   font: 500 13px var(--mono);
   background: var(--bg);
   color: var(--ivory);
@@ -1293,26 +1396,6 @@ footer small {
   .top .brand {
     margin-right: auto;
   }
-  .face {
-    grid-template-columns: 180px minmax(0, 1fr) 220px;
-    gap: 24px;
-    padding: 24px;
-  }
-  .verdict b {
-    font-size: 25px;
-  }
-  .paper b {
-    font-size: 30px;
-  }
-  .see p {
-    display: none;
-  }
-  .bar .src {
-    display: none;
-  }
-  .bar button {
-    margin-left: auto;
-  }
   .route .bb > div {
     width: calc(100cqi / 4.25 - 2 * var(--cp));
   }
@@ -1349,80 +1432,26 @@ footer small {
   :root {
     --pad: 24px;
   }
-  .hero {
-    min-height: 351px;
-  }
+  /* The box comes right after the headline, and the paragraph follows it. */
   .say {
-    padding-top: 12px;
-    gap: 5px;
-    grid-template-columns: 1fr;
+    display: contents;
   }
   .say h1 {
-    font-size: 29px;
+    font-size: 28px;
+    padding: 10px var(--pad) 0;
   }
   .say h1 br {
     display: none;
   }
   .say p {
-    font-size: 14px;
-    line-height: 1.35;
-    padding: 0;
-    max-width: 510px;
-  }
-  .face {
-    height: 172px;
-    bottom: 18px;
-    grid-template-columns: 128px minmax(0, 1fr) 180px;
-    gap: 18px;
-    padding: 14px 18px;
-    --fx: 26px;
-  }
-  .paper {
-    padding: 8px 11px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-  .paper b {
-    font-size: 22px;
-  }
-  .paper small,
-  .paper code {
-    font-size: 12px;
-    line-height: 1.3;
-  }
-  .verdict b {
-    font-size: 19px;
-  }
-  .verdict p {
-    font-size: 13px;
-    margin: 0;
-  }
-  .win {
-    height: 44px;
+    order: 1;
+    font-size: 15px;
+    padding: 12px var(--pad) 28px;
+    max-width: 640px;
   }
   .seg span {
     padding: 4px 10px;
     font-size: 13px;
-  }
-  .plate {
-    padding: 10px;
-  }
-  .btn.big {
-    min-height: 44px;
-    font-size: 15px;
-  }
-  .step {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .step button {
-    height: 44px;
-  }
-  .step output {
-    font-size: 20px;
-  }
-  .bar {
-    height: 44px;
   }
   .pin h2 {
     font-size: 26px;
@@ -1459,9 +1488,7 @@ footer small {
     font-size: 13px;
   }
   .balls u {
-    width: 40px;
-    height: 40px;
-    margin: -20px;
+    --d: 40px;
   }
   .balls span {
     font-size: 11px;
@@ -1478,11 +1505,6 @@ footer small {
   body {
     font-size: 16px;
   }
-  .hero {
-    height: auto;
-    max-height: none;
-    min-height: 0;
-  }
   .say {
     display: block;
     padding-top: 24px;
@@ -1498,99 +1520,6 @@ footer small {
     font-size: 16px;
     margin-top: 12px;
     padding: 0;
-  }
-  .stage {
-    flex: none;
-    height: 560px;
-  }
-  .face {
-    --fx: 14px;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    gap: 14px;
-    padding: 18px 16px;
-    height: 470px;
-    bottom: 26px;
-    align-content: space-between;
-  }
-  .mid {
-    gap: 12px;
-  }
-  .verdict b {
-    font-size: 26px;
-  }
-  .verdict p {
-    font-size: 15px;
-    min-height: 42px;
-  }
-  .win {
-    height: 112px;
-    margin: 0;
-  }
-  .see {
-    display: block;
-  }
-  .see .seg {
-    display: flex;
-  }
-  .see label {
-    flex: 1;
-    text-align: center;
-  }
-  .see .seg span {
-    padding: 10px 4px;
-  }
-  .slip {
-    height: 62px;
-  }
-  .paper {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-    font-size: 14px;
-  }
-  .paper span:first-child,
-  .paper small br {
-    display: none;
-  }
-  .paper b {
-    font-size: 21px;
-  }
-  .paper small {
-    margin: 0 0 0 auto;
-    text-align: right;
-    font-size: 13px;
-  }
-  .paper.red span {
-    font-size: 13px;
-  }
-  .plate {
-    padding: 12px;
-    gap: 10px;
-  }
-  .step {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    font-size: 14px;
-  }
-  .step button {
-    width: 44px;
-    height: 44px;
-  }
-  .step output {
-    min-width: 28px;
-    text-align: center;
-    font-size: 21px;
-  }
-  .bar {
-    height: auto;
-    padding: 14px var(--pad);
-    flex-wrap: wrap;
-    gap: 10px 22px;
-  }
-  .bar span {
-    display: none;
   }
   .rule,
   .chain,
@@ -1617,9 +1546,6 @@ footer small {
       max-height 0.5s var(--ease),
       padding 0.5s var(--ease),
       opacity 0.3s;
-  }
-  .route li + li {
-    box-shadow: 0 -1px 0 #cfc2ab;
   }
   .route .bb > div {
     width: auto;
@@ -1682,9 +1608,7 @@ footer small {
     font-size: 13px;
   }
   .balls u {
-    width: 52px;
-    height: 52px;
-    margin: -26px;
+    --d: 50px;
   }
   .balls span {
     font-size: 11.5px;
@@ -1783,15 +1707,7 @@ footer small {
   top: -4px;
 }
 @media (max-width: 699px) {
-  .verdict p {
-    font-size: 15px;
-    white-space: nowrap;
-  }
   .paper.red > span:nth-of-type(2) {
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .paper small {
     white-space: nowrap;
     font-size: 13px;
   }
@@ -1821,7 +1737,6 @@ main:focus {
 img {
   display: block;
 }
-.bar p,
 footer p {
   margin: 0;
 }
