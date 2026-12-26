@@ -21,15 +21,15 @@ main {
 .slot {
   display: flex;
   gap: 10px;
-  padding: 34px 18px 16px;
+  padding: 26px 14px 10px;
   margin-bottom: 40px;
-  border-radius: 9px;
-  background: linear-gradient(#0009, #0000 40px), #93866f;
-  box-shadow:
-    0 0 0 5px #6e675f,
-    0 0 0 6px #0008,
-    inset 0 10px 22px #0008,
-    0 24px 40px #000a;
+  border: 6px solid #0000;
+  border-image: url(/art/brass.webp) 30 / 15px;
+  background:
+    linear-gradient(#050302e6, #05030259 45%, #05030200 88%),
+    #a99a80;
+  background-clip: padding-box;
+  filter: drop-shadow(0 16px 18px #000a);
 }
 i {
   flex: 1;
@@ -63,9 +63,8 @@ a {
   text-decoration: none;
 }
 .line {
-  background: none;
+  background: #2c241e;
   color: inherit;
-  box-shadow: inset 0 0 0 1px #6b5c4e;
 }
 a:focus-visible {
   outline: 2px solid #efe7d6;

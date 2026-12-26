@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { type BallotLayout, LidBall, type LidPlayer, placeAt, useBallotLayout } from "./BallotPicture.tsx";
 import { AMOUNT, RUN, SHARE } from "./run.ts";
-import { EXPLORER, Say, Seg, short } from "./shared.tsx";
+import { BnbLogo, EXPLORER, FlapLogo, Say, Seg, short } from "./shared.tsx";
 
 const TICKETS = 10;
 const NEEDED = 3;
@@ -100,7 +100,7 @@ export function Hero() {
           keep your vote secret
         </motion.h1>
         <motion.p {...enter(0.09)}>
-          A token on <img src="/brand/partners/flap-on-dark.svg" alt="Flap" height="38" /> can tax every trade for its
+          A token on <FlapLogo /> can tax every trade for its
           creator. On Blackball the creator has to ask the ten buyers for that money, and three secret votes stop it.
         </motion.p>
       </div>
@@ -202,7 +202,7 @@ export function Hero() {
           </div>
           <p className="source">
             Sample vote with the amounts of <a href={`${EXPLORER}/tx/${RUN.tx.ask.h}`}>a real payout</a> on{" "}
-            <img src="/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="38" /> testnet
+            <BnbLogo /> testnet
           </p>
         </div>
       </div>

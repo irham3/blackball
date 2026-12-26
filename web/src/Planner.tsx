@@ -128,8 +128,8 @@ export function Planner() {
             <p>
               <Say>
                 {enough
-                  ? `When all ${count} tickets are sold, Flap launches the token in the same transaction`
-                  : `Flap needs about ${amount(minRaise)} ${unit}, and ${count} tickets raise ${amount(raise)}. Raise the price or add tickets`}
+                  ? `When all ${count} tickets are sold, Flap launches the token in the same transaction.`
+                  : `Flap needs about ${amount(minRaise)} ${unit}, and ${count} tickets raise ${amount(raise)}. Raise the price or add tickets.`}
               </Say>
             </p>
           </div>

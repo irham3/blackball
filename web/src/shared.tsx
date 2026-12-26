@@ -1,17 +1,30 @@
 import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 export const REPO = "https://github.com/irham3/blackball";
 export const EXPLORER = "https://testnet.bscscan.com";
+export const FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
+export const WALLET_INSTALL = "https://metamask.io/download";
 export const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+
+/** Copies text, and says so for a moment. */
+export function useCopy() {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return [copied, (text: string) => void navigator.clipboard.writeText(text).then(() => setCopied(true))] as const;
+}
 
 /** A panel settles in the first time it is seen. */
 export const rise = {
   initial: { opacity: 0, y: 46 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.12 },
+  viewport: { once: true, amount: 0.04 },
   transition: { duration: 0.7, ease: [0.2, 0.7, 0.2, 1] },
 } as const;
 
@@ -68,13 +81,5 @@ export function Mark() {
   );
 }
 
-export const BuiltOnBnb = () => (
-  <p>
-    Built on <img src="/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="42" />
-  </p>
-);
-export const UsesFlap = ({ children }: { children?: ReactNode }) => (
-  <p>
-    Uses <img src="/brand/partners/flap-on-dark.svg" alt="Flap" height="42" /> {children}
-  </p>
-);
+export const BnbLogo = () => <img className="logo bnb" src="/brand/partners/bnb-chain-logo.svg" alt="BNB Chain" />;
+export const FlapLogo = () => <img className="logo flap-logo" src="/brand/partners/flap-logo.svg" alt="Flap" />;

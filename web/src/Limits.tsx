@@ -1,10 +1,9 @@
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import contract from "../../contracts/src/BlackballLauncher.sol?raw";
 import { REPO, rise, Say, Seg } from "./shared.tsx";
 
-const CLONE = `git clone --recurse-submodules ${REPO}`;
 const FUNCTIONS = [
   ["veto", "veto"],
   ["settle", "settle"],
@@ -12,12 +11,12 @@ const FUNCTIONS = [
 /** The line of each function that a reader should not miss. */
 const KEY_LINE = { veto: "nullifierUsed[proof.nullifier]) revert", settle: "bool vetoed =" };
 const LIMITS = [
-  ["No audit", "Use test money only"],
-  ["Small sale, small crowd", "You can only hide among the ticket holders"],
-  ["Votes carry a time", "Anyone can see when each vote arrived, so wait a while before you send yours"],
+  ["No audit", "Use test money only."],
+  ["Small sale, small crowd", "You can only hide among the ticket holders."],
+  ["Votes carry a time", "Anyone can see when each vote arrived, so wait a while before you send yours."],
   [
     "Your own wallet gives you away",
-    "Send the vote through the relayer, which sees your internet address but not your ticket",
+    "Send the vote through the relayer, which sees your internet address but not your ticket.",
   ],
 ];
 
@@ -39,13 +38,6 @@ function hang(line: string) {
 
 export function Limits() {
   const [name, setName] = useState<keyof typeof KEY_LINE>("veto");
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1800);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   return (
     <section className="close ivory" id="limits">
@@ -89,16 +81,16 @@ export function Limits() {
             ))}
           </ul>
         </motion.div>
-        <div className="clone">
-          <button onClick={() => void navigator.clipboard.writeText(CLONE).then(() => setCopied(true))}>
-            <code>{CLONE}</code>
-            <span aria-live="polite">
-              <Say>{copied ? "Copied" : "Copy"}</Say>
-            </span>
-          </button>
-          <a className="btn ink" href="#desk">
-            Open the live sale
-          </a>
+        <div className="go">
+          <h2>Try it with test money</h2>
+          <div className="pair">
+            <a className="btn ink" href="#desk">
+              Open the live sale
+            </a>
+            <a className="btn inkline" href="#docs">
+              Read the docs
+            </a>
+          </div>
         </div>
       </div>
     </section>

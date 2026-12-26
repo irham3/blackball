@@ -76,7 +76,7 @@ export function usePageScroll(view: View) {
 
   function settle() {
     lenis.current?.resize();
-    const section = view === "home" && location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    const section = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
     const place = view === "home" ? homePlace.current : 0;
     if (lenis.current) lenis.current.scrollTo(section ?? place, { immediate: true, force: true });
     else if (section) section.scrollIntoView();

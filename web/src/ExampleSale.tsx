@@ -33,9 +33,9 @@ const UNIT: Record<Phase, string> = {
 };
 
 const SLIP_NOTE = {
-  open: `${NEEDED} of ${TICKETS} tickets can block it`,
-  blocked: "The ten tickets share the money",
-  paid: "Two objections were not enough",
+  open: `${NEEDED} of ${TICKETS} tickets can block it.`,
+  blocked: "The ten tickets share the money.",
+  paid: "Two objections were not enough.",
 };
 
 type Vote = { step: "ready" | "proving" | "failed" } | { step: "done"; proof: VetoProof; refused: boolean };
@@ -101,7 +101,7 @@ export default function ExampleSale() {
   const body: Record<Phase, ReactNode> = {
     open: (
       <>
-        <p>{TICKETS - sold} left. The last ticket launches the token, and an unsold sale refunds everyone</p>
+        <p>{TICKETS - sold} left. The last ticket launches the token, and an unsold sale refunds everyone.</p>
         <button className="btn big" onClick={buy}>
           Buy a ticket for {PRICE} tBNB
         </button>
@@ -110,7 +110,7 @@ export default function ExampleSale() {
     launched: (
       <>
         <p>
-          You hold {mine} tickets and opened this sale. Trades have paid {TAX} tBNB of tax into the contract
+          You hold {mine} tickets and opened this sale. Trades have paid {TAX} tBNB of tax into the contract.
         </p>
         <button className="btn big" onClick={() => to({ phase: "voting" })}>
           Ask for {TAX} tBNB
@@ -121,7 +121,7 @@ export default function ExampleSale() {
       <>
         <p>
           Two buyers dropped black, and three block the payout. Your browser builds the same proof the contract checks.
-          The first one downloads a few MB
+          The first one downloads a few MB.
         </p>
         <div className="pair">
           <button className="btn big" disabled={busy} onClick={() => void drop()}>
@@ -133,7 +133,7 @@ export default function ExampleSale() {
         </div>
         {vote.step === "failed" && (
           <p className="failed" role="alert">
-            Could not build the proof. Check your connection and try again
+            Could not build the proof. Check your connection and try again.
           </p>
         )}
       </>
@@ -142,8 +142,8 @@ export default function ExampleSale() {
       <>
         <p>
           {blocked
-            ? "Three black balls, enough to block. Anyone can settle it"
-            : "Two black balls, one short of a block. Anyone can settle it"}
+            ? "Three black balls, enough to block. Anyone can settle it."
+            : "Two black balls, one short of a block. Anyone can settle it."}
         </p>
         <button className="btn big" disabled={busy} onClick={() => to({ phase: "settled" })}>
           Settle payout 1
@@ -153,7 +153,7 @@ export default function ExampleSale() {
     settled: blocked ? (
       <>
         <p>
-          Blocked. Each ticket gets {TAX / TICKETS} tBNB, and you hold {mine}
+          Blocked. Each ticket gets {TAX / TICKETS} tBNB, and you hold {mine}.
         </p>
         <button className="btn big" onClick={() => to({ phase: "claimed" })}>
           Claim {share.toFixed(2)} tBNB
@@ -161,13 +161,13 @@ export default function ExampleSale() {
       </>
     ) : (
       <>
-        <p>Paid. The creator received {TAX} tBNB, and two vetoes stay on the record without names</p>
+        <p>Paid. The creator received {TAX} tBNB, and two vetoes stay on the record without names.</p>
         {again}
       </>
     ),
     claimed: (
       <>
-        <p>The next time the creator asks, every ticket can vote again</p>
+        <p>The next time the creator asks, every ticket can vote again.</p>
         {again}
       </>
     ),
@@ -178,7 +178,7 @@ export default function ExampleSale() {
       <div className="title">
         <h1>Example sale</h1>
         <div className="wallet">
-          <p>Quiet Ledger, sold in ten tickets of {PRICE} tBNB. The numbers are made up and nothing is sent</p>
+          <p>Quiet Ledger, sold in ten tickets of {PRICE} tBNB. The numbers are made up and nothing is sent.</p>
           <a className="btn line" href="#desk">
             See the live sales
           </a>
@@ -210,8 +210,8 @@ export default function ExampleSale() {
               <h2>{vote.refused ? "Refused" : "Your browser checked the proof"}</h2>
               <p>
                 {vote.refused
-                  ? "The second proof carries the same one-time number, so the contract would reject it"
-                  : "It says that one of the ten ticket holders votes to block, and nothing about which one"}
+                  ? "The second proof carries the same one-time number, so the contract would reject it."
+                  : "It says that one of the ten ticket holders votes to block, and nothing about which one."}
               </p>
               <dl className="facts">
                 <div>

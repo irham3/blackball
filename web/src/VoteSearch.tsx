@@ -5,23 +5,23 @@ import { RUN } from "./run.ts";
 import { EXPLORER, rise, Say, Seg, short } from "./shared.tsx";
 
 const SELECTOR = "0x1868a951";
-const PROOF = { name: "Proof", why: "Shows that the voter holds a ticket, without saying which" };
+const PROOF = { name: "Proof", why: "Shows that the voter holds a ticket, without saying which." };
 const WORDS = [
-  { name: "Payout number", why: "This vote is about payout 1" },
+  { name: "Payout number", why: "This vote is about payout 1." },
   {
     name: "Depth of the proof",
-    why: "How long a path the proof took through the list of tickets. It is 4 for all three votes, and the contract refuses any other number, so it says nothing about the ticket",
+    why: "How long a path the proof took through the list of tickets. It is 4 for all three votes, and the contract refuses any other number, so it says nothing about the ticket.",
   },
   {
     name: "Fingerprint of the ten tickets",
-    why: "The same for every vote in this sale. It says which list the voter is on",
+    why: "The same for every vote in this sale. It says which list the voter is on.",
   },
   {
     name: "One-time number",
-    why: "Made from the voter's secret and this payout. The contract keeps it, so the same ticket cannot vote again",
+    why: "Made from the voter's secret and this payout. The contract keeps it, so the same ticket cannot vote again.",
   },
-  { name: "The answer", why: "1 means block" },
-  { name: "What the vote is for", why: "Ties the vote to one payout of one sale, so it cannot be used elsewhere" },
+  { name: "The answer", why: "1 means block." },
+  { name: "What the vote is for", why: "Ties the vote to one payout of one sale, so it cannot be used elsewhere." },
   ...Array<typeof PROOF>(8).fill(PROOF),
 ];
 const VOTES = [
@@ -31,12 +31,12 @@ const VOTES = [
 ] as const;
 
 function result(who: string, message: string) {
-  if (who === RUN.relayer) return { title: "Found as the sender", text: "The relayer sent the vote and paid the gas" };
-  if (who === RUN.sale) return { title: "Found as the receiver", text: "The vote went to the sale contract" };
+  if (who === RUN.relayer) return { title: "Found as the sender", text: "The relayer sent the vote and paid the gas." };
+  if (who === RUN.sale) return { title: "Found as the receiver", text: "The vote went to the sale contract." };
   const bytes = message.slice(2).length / 2;
   return message.includes(who.slice(2).toLowerCase())
     ? { title: "Found in the message", text: "" }
-    : { title: "Not in this vote", text: `We searched all ${bytes} bytes, the sender and the receiver` };
+    : { title: "Not in this vote", text: `We searched all ${bytes} bytes, the sender and the receiver.` };
 }
 
 /** Three real votes, word by word, and a search for every wallet in the sale. */
@@ -54,7 +54,7 @@ export function VoteSearch() {
       <div className="wrap">
         <div className="head">
           <h2>Search a real vote for the voter</h2>
-          <p>This is the whole message the sale contract received. Pick a wallet and look for it</p>
+          <p>This is the whole message the sale contract received. Pick a wallet and look for it.</p>
         </div>
         <motion.div className="term" {...rise}>
           <Seg
@@ -139,7 +139,7 @@ export function VoteSearch() {
         </motion.div>
         <p className="own-proof">
           Want to make one yourself? The <a href="#example">example sale</a> builds a real proof in your browser,
-          without a wallet
+          without a wallet.
         </p>
       </div>
     </section>

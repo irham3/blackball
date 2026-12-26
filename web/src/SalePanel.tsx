@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BallotBox } from "./BallotBox.tsx";
 import { formatEther, zeroAddress, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
@@ -9,7 +9,7 @@ import { proveVeto } from "./proof.ts";
 import { decodeProof, encodeProof, type VetoProof } from "./proof-format.ts";
 import { confirmed, useAction, type Status } from "./useAction.ts";
 import { PayoutSlip } from "./PayoutSlip.tsx";
-import { short } from "./shared.tsx";
+import { short, useCopy } from "./shared.tsx";
 import type { Sale } from "./useSale.ts";
 
 const plain = (value: bigint) => Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 4 });
@@ -32,10 +32,11 @@ export function StatusLine({ status }: { status: Status }) {
 interface Props {
   sale: Sale;
   account: Address | undefined;
+  connect: () => void;
   refresh: () => Promise<void>;
 }
 
-export function SalePanel({ sale, account, refresh }: Props) {
+export function SalePanel({ sale, account, connect, refresh }: Props) {
   const { status, run } = useAction(refresh);
   const full = sale.sold === sale.ticketCount;
   const expired = !full && sale.now >= sale.saleDeadline;
@@ -157,7 +158,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
               Settle payout
             </button>
           )}
-          {votingOpen && <Veto sale={sale} id={open.id} account={account} refresh={refresh} />}
+          {votingOpen && <Veto sale={sale} id={open.id} account={account} connect={connect} refresh={refresh} />}
         </PayoutSlip>
       )}
       {last && (
@@ -169,8 +170,8 @@ export function SalePanel({ sale, account, refresh }: Props) {
         >
           <p>
             {last.vetoes >= sale.vetoesNeeded
-              ? `${balls(last.vetoes)}, and ${sale.vetoesNeeded} block a payout. The money was split between the ticket holders`
-              : `${balls(last.vetoes)}, and it takes ${sale.vetoesNeeded} to block a payout`}
+              ? `${balls(last.vetoes)}, and ${sale.vetoesNeeded} block a payout. The money was split between the ticket holders.`
+              : `${balls(last.vetoes)}, and it takes ${sale.vetoesNeeded} to block a payout.`}
           </p>
         </PayoutSlip>
       )}
@@ -200,7 +201,13 @@ export function SalePanel({ sale, account, refresh }: Props) {
         </div>
       </dl>
 
-      {!account && <p className="muted">Connect a wallet to take part</p>}
+      {!account && !sale.launched && !expired && (
+        <div className="actions">
+          <button className="btn" onClick={connect}>
+            Connect a wallet to buy a ticket
+          </button>
+        </div>
+      )}
       {sale.launched && !open && !last && sale.available === 0n && (
         <p className="muted">The token has launched. Its trade tax collects here, and the creator has to ask for it.</p>
       )}
@@ -210,7 +217,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
             Buy a ticket for {money(sale.ticketPrice)}
           </button>
           <p className="muted">
-            You sign a message first. It creates the secret this ticket vetoes with, and stays in your browser. The last
+            You sign a message first. It creates the secret this ticket votes with, and stays in your browser. The last
             ticket launches the token.
             {!native &&
               " Test USD is free: the app mints what you need, then your wallet asks you to approve it and buy."}
@@ -274,15 +281,19 @@ function Veto({
   sale,
   id,
   account,
+  connect,
   refresh,
 }: {
   sale: Sale;
   id: bigint;
   account: Address | undefined;
+  connect: () => void;
   refresh: () => Promise<void>;
 }) {
   const { status, run } = useAction(refresh);
   const [proof, setProof] = useState("");
+  const [copied, copy] = useCopy();
+  const relayer = useRelayer();
   const holds = (sale.mine?.tickets ?? 0) > 0;
 
   async function prove() {
@@ -299,9 +310,9 @@ function Veto({
       const veto = await proveVeto(identity, commitments, scope);
       if (spent.includes(veto.nullifier)) continue;
       setProof(encodeProof(veto));
-      return "Proof ready. It does not say which ticket or wallet made it.";
+      return "Your vote is ready. It does not say which ticket or wallet made it.";
     }
-    throw new Error("None of your tickets can veto this payout again.");
+    throw new Error("None of your tickets can vote on this payout again.");
   }
 
   async function viaRelayer() {
@@ -333,44 +344,73 @@ function Veto({
 
   return (
     <div className="veto">
-      {holds && (
-        <button className="btn ink" disabled={status.busy} onClick={() => run("Building your proof", prove)}>
-          Make a veto proof
+      {!account && !proof && (
+        <button className="btn ink" onClick={connect}>
+          Connect the wallet that holds your ticket
         </button>
       )}
-      <details>
-        <summary>{proof ? "Show the proof to copy it" : "Paste a proof made on another device"}</summary>
+      {holds && !proof && (
+        <button className="btn ink" disabled={status.busy} onClick={() => run("Making your vote", prove)}>
+          Make my secret vote
+        </button>
+      )}
+      {proof && relayer === "on" && (
+        <button
+          className="btn ink"
+          disabled={status.busy}
+          onClick={() => run("Sending through the relayer", viaRelayer)}
+        >
+          Send my secret vote
+        </button>
+      )}
+      {proof && relayer === "off" && (
+        <p>
+          The relayer is off right now, so a wallet has to send this vote. Everyone can see which wallet does. Copy the
+          vote and send it from one that has nothing to do with this sale.
+        </p>
+      )}
+      <details open={proof !== "" && relayer === "off"}>
+        <summary>{proof ? "Send it from another wallet" : "I have a vote made on another device"}</summary>
         <textarea
-          aria-label="Veto proof"
+          aria-label="Your vote as text"
           rows={3}
           value={proof}
           onChange={(event) => setProof(event.target.value)}
           spellCheck={false}
         />
+        {proof && (
+          <div className="actions">
+            <button className="btn inkline" onClick={() => copy(proof)}>
+              {copied ? "Copied" : "Copy my vote"}
+            </button>
+            <button
+              className="btn inkline"
+              disabled={status.busy || !account}
+              onClick={() => run("Sending the vote", fromWallet)}
+            >
+              {account ? `Send from ${short(account)}` : "Connect a wallet to send it"}
+            </button>
+          </div>
+        )}
+        {proof && holds && (
+          <p className="warning">
+            {short(account!)} holds tickets in this sale. If it sends the vote, everyone can see that you objected.
+          </p>
+        )}
       </details>
-      <div className="actions">
-        <button
-          className="btn ink"
-          disabled={status.busy || !proof}
-          onClick={() => run("Sending through the relayer", viaRelayer)}
-        >
-          Send through the relayer
-        </button>
-        <button
-          className="btn inkline"
-          disabled={status.busy || !proof || !account}
-          onClick={() => run("Vetoing", fromWallet)}
-        >
-          Send from this wallet
-        </button>
-      </div>
-      {holds && (
-        <p className="warning">
-          This wallet holds tickets. If it sends the veto itself, everyone can see it was you. Use the relayer, or copy
-          the proof and submit it from a wallet with no link to this one.
-        </p>
-      )}
       <StatusLine status={status} />
     </div>
   );
+}
+
+/** Whether the site's relayer has a key and gas. */
+function useRelayer() {
+  const [state, setState] = useState<"asking" | "on" | "off">("asking");
+  useEffect(() => {
+    fetch("/api/veto")
+      .then((response) => response.json() as Promise<{ ready?: boolean }>)
+      .then(({ ready }) => setState(ready ? "on" : "off"))
+      .catch(() => setState("off"));
+  }, []);
+  return state;
 }

@@ -7,23 +7,24 @@ import { Payout } from "./Payout.tsx";
 import { Planner } from "./Planner.tsx";
 import { page, type View } from "./route.ts";
 import { usePageScroll } from "./scroll.ts";
-import { BuiltOnBnb, Mark, REPO, UsesFlap } from "./shared.tsx";
+import { BnbLogo, FlapLogo, Mark, REPO } from "./shared.tsx";
 import { VoteSearch } from "./VoteSearch.tsx";
 
 // The identity and chain libraries are heavy, so only the pages that need them load them.
 const Desk = lazy(() => import("./Desk.tsx"));
+const Docs = lazy(() => import("./Docs.tsx"));
 const ExampleSale = lazy(() => import("./ExampleSale.tsx"));
 
 const HOME_LINKS = [
   ["#run", "A real payout"],
   ["#onchain", "A vote on chain"],
   ["#sale", "Plan a sale"],
-  ["#limits", "Limits"],
+  ["#docs", "Docs"],
 ];
 const APP_LINKS = [
   ["#desk", "Live sales"],
   ["#example", "Example sale"],
-  ["#rule", "How it works"],
+  [REPO, "Source code"],
 ];
 
 export function App() {
@@ -63,8 +64,8 @@ export function App() {
             Open the app
           </a>
         ) : (
-          <a className="btn line" href={REPO}>
-            Source code
+          <a className="btn line" href={view === "docs" ? "#desk" : "#docs"}>
+            {view === "docs" ? "Open the app" : "Docs"}
           </a>
         )}
       </header>
@@ -87,11 +88,13 @@ export function App() {
             <Mark />
             <span>Blackball</span>
           </a>
-          <BuiltOnBnb />
-          <UsesFlap />
+          <p>
+            Built on <BnbLogo /> with <FlapLogo /> Pool Launch
+          </p>
+          <a href="#docs">Docs</a>
           <a href={REPO}>Source code</a>
           <a href={`${REPO}/blob/main/docs/testnet-run.md`}>Testnet run</a>
-          <small>Logos belong to their owners, who do not endorse this project</small>
+          <small>Logos belong to their owners, who do not endorse this project.</small>
         </div>
       </footer>
     </>
@@ -99,8 +102,14 @@ export function App() {
 }
 
 function Page({ view }: { view: View }) {
-  if (view !== "home")
-    return <Suspense fallback={<div className="desk" />}>{view === "desk" ? <Desk /> : <ExampleSale />}</Suspense>;
+  if (view !== "home") {
+    const Screen = { desk: Desk, example: ExampleSale, docs: Docs }[view];
+    return (
+      <Suspense fallback={<div className="desk" />}>
+        <Screen />
+      </Suspense>
+    );
+  }
   return (
     <>
       <Hero />

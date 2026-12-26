@@ -32,9 +32,11 @@ export const FACTORY: Address = envFactory && isAddress(envFactory) ? envFactory
 export const publicClient = createPublicClient({ chain, transport: http(import.meta.env.VITE_RPC_URL) });
 
 function walletClient() {
-  if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask or a similar wallet.");
+  if (!window.ethereum) throw new Error("There is no wallet in this browser.");
   return createWalletClient({ chain, transport: custom(window.ethereum) });
 }
+
+export const hasWallet = () => Boolean(window.ethereum);
 
 export async function connect(): Promise<Address> {
   const wallet = walletClient();
