@@ -11,8 +11,8 @@ const TITLE: Record<Phase, string> = {
   counted: "Voting has closed", settled: "Payout 1 is settled", claimed: "Your share is in your wallet",
 };
 
-/** The whole life of one sale with made-up numbers, for when no sale is live. */
-export function ExampleSale() {
+/** The whole life of one sale with made-up numbers, for visitors without a wallet. */
+export function ExampleSale({ onLeave }: { onLeave: () => void }) {
   const [s, setS] = useState(START);
   const to = (patch: Partial<typeof START>) => setS((v) => ({ ...v, ...patch }));
   const { phase, sold, mine, vetoes } = s;
@@ -29,10 +29,12 @@ export function ExampleSale() {
     <>
       <div className="head">
         <h1>Example sale</h1>
-        <p>
-          Quiet Ledger, sold in ten tickets of 0.25 tBNB. No sale is live on the public testnet yet, so this one uses
-          made-up numbers and sends nothing.
-        .</p>
+        <div className="wallet">
+          <p>Quiet Ledger, sold in ten tickets of 0.25 tBNB. The numbers are made up and nothing is sent.</p>
+          <button className="slip" onClick={onLeave}>
+            Back to the live sales
+          </button>
+        </div>
       </div>
       <div className="bench">
         <ol className="sockets" aria-label={mixed ? `${vetoes} black balls of 10` : `${sold} of 10 tickets sold`}>

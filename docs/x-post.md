@@ -6,4 +6,4 @@
 >
 > [video] [app] [repo] #BNBChain
 
-Post it after the testnet run, with the film attached. The film script is with the film, outside this repository.
+Post it with the film attached. The film script is with the film, outside this repository.

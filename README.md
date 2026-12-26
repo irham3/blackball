@@ -81,18 +81,18 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 
 | Part | State |
 |---|---|
-| Contracts, including the launch on Flap | Tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
+| Contracts, including the launch on Flap | On BSC testnet, source verified on Sourcify. Also tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
 | Secret vote on the first page | Illustration with example numbers; no proof and no transaction |
 | "Cast a real secret vote" on the website | Real proof and verification in your browser; no chain transaction |
 | Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
-| Trade tax, relayer and payout split | `npm run demo:fork` runs a ten-ticket sale on a local fork with real router trades, three proofs sent by the relayer code, and a blocked payout |
-| Token sales on the website | An example with made-up numbers, labelled as one, until the contracts are on the public testnet |
-| Veto relayer | Deployed with the web app, not configured until the contracts are |
+| Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
+| Token sales on the website | Live sales read from BSC testnet. A separate example with made-up numbers, labelled as one, works without a wallet |
+| Veto relayer | Deployed with the web app. It sends votes once its key is set; until then the app says so, and you can send a proof from an unrelated wallet |
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
 
-![A sale in the web app after a blocked payout, on a local fork of BSC testnet](docs/screenshot-sale.jpg)
+![The finished sale on BSC testnet in the web app: three black balls blocked a payout of 341.57681 test USD](docs/screenshot-sale.jpg)
 
 ## Run it
 
@@ -160,7 +160,7 @@ Put a throwaway key with at least 0.009 tBNB in `contracts/.env` as `DEPLOYER_KE
 cd web && npm run deploy:testnet
 ```
 
-It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and returns the unused gas to that key. The relayer keeps enough for about 20 more votes. A second sale for visitors opens only if the key can pay another Portal fee, so start with 0.014 tBNB to get both. The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, or you add tBNB later for the second sale, run it again. Finished steps and the keys made for the run are saved in `web/.env.testnet-run.json`, which git also ignores.
+It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and returns the unused gas to that key. The relayer keeps enough for about 20 more votes. A second sale for visitors opens only if the key can pay another Portal fee, so start with 0.014 tBNB to get both. Point the site at your own factory with `VITE_FACTORY` and `FACTORY`; without them it uses the one under [Addresses](#addresses). The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, or you add tBNB later for the second sale, run it again. Finished steps and the keys made for the run are saved in `web/.env.testnet-run.json`, which git also ignores.
 
 To deploy the contracts alone with a keystore:
 
@@ -185,9 +185,13 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 |---|---|
 | Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
 | Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
-| Blackball factory | Not deployed to the public testnet yet |
+| Blackball factory | [`0x26002cb7C3741AA1982d51Eae38d9BB610F47D73`](https://testnet.bscscan.com/address/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73), [verified source](https://repo.sourcify.dev/97/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73) |
+| Finished sale, payout blocked | [`0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D`](https://testnet.bscscan.com/address/0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D) |
+| Token it launched on Flap | [`0x6bf674Ee1D7e1474a1302f07eB19c48617387777`](https://testnet.bscscan.com/address/0x6bf674Ee1D7e1474a1302f07eB19c48617387777) |
+| Open sale to try, until 9 February 2027 | [`0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b`](https://testnet.bscscan.com/address/0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b) |
+| Relayer used in the run | [`0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689`](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) |
 
-There are no public transaction hashes yet. The end-to-end run above was on a local fork.
+Transaction links for every step are in [docs/testnet-run.md](docs/testnet-run.md).
 
 ## Security
 

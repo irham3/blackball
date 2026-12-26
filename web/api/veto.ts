@@ -5,6 +5,7 @@ import { createPublicClient, createWalletClient, http, isAddress, type Hex } fro
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
+import { BLACKBALL_FACTORY } from "../src/flap.ts";
 import { decodeProof } from "../src/proof.ts";
 
 const MAX_BODY = 4096;
@@ -24,8 +25,8 @@ async function readBody(req: IncomingMessage): Promise<string> {
 }
 
 async function relay(body: string): Promise<Hex> {
-  const { FACTORY, RELAYER_KEY, RPC_URL } = process.env;
-  if (!FACTORY || !isAddress(FACTORY) || !/^0x[0-9a-fA-F]{64}$/.test(RELAYER_KEY ?? "")) {
+  const { FACTORY = BLACKBALL_FACTORY, RELAYER_KEY, RPC_URL } = process.env;
+  if (!isAddress(FACTORY) || !/^0x[0-9a-fA-F]{64}$/.test(RELAYER_KEY ?? "")) {
     throw new Error("Relayer is not configured.");
   }
 
@@ -50,16 +51,12 @@ async function relay(body: string): Promise<Hex> {
   try {
     const account = privateKeyToAccount(RELAYER_KEY as Hex, { nonceManager });
     // Simulation rejects invalid and repeated proofs before any gas is paid.
-    const { request } = await client.simulateContract({
-      account,
-      address: launcher,
-      abi: launcherAbi,
-      functionName: "veto",
-      args: [BigInt(id), decoded],
-      // BSC has no base fee, so one plain gas price is the whole cost.
-      gasPrice: await client.getGasPrice(),
-    });
-    const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract(request);
+    const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [BigInt(id), decoded] } as const;
+    await client.simulateContract(call);
+    // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
+    // some nodes would then ask for a balance that covers 50 million gas.
+    const gasPrice = await client.getGasPrice();
+    const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract({ ...call, gasPrice });
     // Held until mined, so a later copy fails in simulation.
     await client.waitForTransactionReceipt({ hash });
     return hash;

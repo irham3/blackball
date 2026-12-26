@@ -50,7 +50,7 @@ export function Readers() {
               );
             })}
           </dl>
-          <p className="small">{who === "creator" ? "Values from a full sale run on a local copy of BSC testnet" : "If the relayer and the node compared internet addresses, they could connect you to a veto"}</p>
+          <p className="small">{who === "creator" ? "Values from the sale we ran on BSC testnet" : "If the relayer and the node compared internet addresses, they could connect you to a veto"}</p>
         </div>
       </div>
     </section>

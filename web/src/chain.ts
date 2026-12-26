@@ -4,12 +4,12 @@ import {
   custom,
   http,
   isAddress,
-  zeroAddress,
   type Address,
   type EIP1193Provider,
 } from "viem";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi } from "./abi.ts";
+import { BLACKBALL_FACTORY } from "./flap.ts";
 
 declare global {
   interface Window {
@@ -19,7 +19,7 @@ declare global {
 
 export const chain = bscTestnet;
 const envFactory = import.meta.env.VITE_FACTORY;
-export const FACTORY: Address = envFactory && isAddress(envFactory) ? envFactory : zeroAddress;
+export const FACTORY: Address = envFactory && isAddress(envFactory) ? envFactory : BLACKBALL_FACTORY;
 export const publicClient = createPublicClient({ chain, transport: http(import.meta.env.VITE_RPC_URL) });
 
 function walletClient() {
