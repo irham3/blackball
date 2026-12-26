@@ -41,5 +41,5 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-app.pages.dev | Met; it lists the live testnet sales |
 | X post link | [Draft](x-post.md) | Not met |
-| Video pitch link | Film with the public testnet run | Not published yet |
+| Video pitch link | Film with the public testnet run | [Published, 2:09](https://youtu.be/IZyBBjbb8uY) |
 
