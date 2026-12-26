@@ -1,0 +1,72 @@
+@import "@fontsource-variable/schibsted-grotesk/wght.css";
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  color: #efe7d6;
+  background:
+    linear-gradient(#0e0b0999, #0e0b09e6),
+    url(/art/table.webp) center / cover,
+    #0e0b09;
+  font:
+    18px/1.45 "Schibsted Grotesk Variable",
+    sans-serif;
+}
+main {
+  width: min(100% - 40px, 680px);
+  margin: 40px auto;
+}
+.slot {
+  display: flex;
+  gap: 10px;
+  padding: 26px 14px 10px;
+  margin-bottom: 40px;
+  border: 6px solid #0000;
+  border-image: url(/art/brass.webp) 30 / 15px;
+  background:
+    linear-gradient(#050302e6, #05030259 45%, #05030200 88%),
+    #a99a80;
+  background-clip: padding-box;
+  filter: drop-shadow(0 16px 18px #000a);
+}
+i {
+  flex: 1;
+  aspect-ratio: 1;
+  background: url(/art/ivory.webp) center / contain no-repeat;
+  filter: drop-shadow(0 7px 5px #0007);
+}
+.black {
+  background-image: url(/art/black.webp);
+}
+h1 {
+  margin: 0;
+  font-size: clamp(36px, 7vw, 60px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+p {
+  margin: 16px 0 28px;
+  max-width: 46ch;
+}
+a {
+  display: inline-block;
+  margin: 0 8px 10px 0;
+  padding: 13px 20px;
+  border-radius: 7px;
+  background: #efe7d6;
+  color: #1a1411;
+  font-weight: 600;
+  text-decoration: none;
+}
+.line {
+  background: #2c241e;
+  color: inherit;
+}
+a:focus-visible {
+  outline: 2px solid #efe7d6;
+  outline-offset: 3px;
+}

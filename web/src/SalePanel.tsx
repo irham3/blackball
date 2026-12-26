@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BallotBox } from "./BallotBox.tsx";
 import { formatEther, zeroAddress, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
@@ -8,11 +8,12 @@ import { identityMessage, ticketIdentity } from "./identity.ts";
 import { proveVeto } from "./proof.ts";
 import { decodeProof, encodeProof, type VetoProof } from "./proof-format.ts";
 import { confirmed, useAction, type Status } from "./useAction.ts";
+import { PayoutSlip } from "./PayoutSlip.tsx";
+import { short, useCopy } from "./shared.tsx";
 import type { Sale } from "./useSale.ts";
 
-const amountIn = (unit: string) => (value: bigint) =>
-  `${Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 5 })} ${unit}`;
-const short = (address: Address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+const plain = (value: bigint) => Number(formatEther(value)).toLocaleString("en", { maximumFractionDigits: 4 });
+const amountIn = (unit: string) => (value: bigint) => `${plain(value)} ${unit}`;
 const when = (seconds: bigint) =>
   new Date(Number(seconds) * 1000).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
 const duration = (seconds: number) =>
@@ -31,10 +32,11 @@ export function StatusLine({ status }: { status: Status }) {
 interface Props {
   sale: Sale;
   account: Address | undefined;
+  connect: () => void;
   refresh: () => Promise<void>;
 }
 
-export function SalePanel({ sale, account, refresh }: Props) {
+export function SalePanel({ sale, account, connect, refresh }: Props) {
   const { status, run } = useAction(refresh);
   const full = sale.sold === sale.ticketCount;
   const expired = !full && sale.now >= sale.saleDeadline;
@@ -46,8 +48,9 @@ export function SalePanel({ sale, account, refresh }: Props) {
   const native = sale.quoteToken === zeroAddress;
   const money = amountIn(sale.unit);
 
-  const send = (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => async () =>
-    (await wallet()).writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
+  const send =
+    (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => async () =>
+      (await wallet()).writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
 
   /** Test USD is free on testnet, so the app mints what the ticket costs and approves exactly that. */
   async function prepareUsd(price: bigint) {
@@ -58,17 +61,25 @@ export function SalePanel({ sale, account, refresh }: Props) {
     ]);
     const client = await wallet();
     if (balance < price && sale.quoteToken === TEST_USD) {
-      await confirmed(await client.writeContract({ ...usd, account: account!, functionName: "mint", args: [account!, price] }));
+      await confirmed(
+        await client.writeContract({ ...usd, account: account!, functionName: "mint", args: [account!, price] }),
+      );
     }
     if (allowance < price) {
-      await confirmed(await client.writeContract({ ...usd, account: account!, functionName: "approve", args: [sale.address, price] }));
+      await confirmed(
+        await client.writeContract({ ...usd, account: account!, functionName: "approve", args: [sale.address, price] }),
+      );
     }
   }
 
   async function buy() {
     const signature = await signMessage(account!, identityMessage(chain.id, sale.address));
     // Anyone can copy a pending commitment and register it first, so take the next one nobody has used.
-    const taken = await publicClient.readContract({ address: sale.address, abi: launcherAbi, functionName: "getCommitments" });
+    const taken = await publicClient.readContract({
+      address: sale.address,
+      abi: launcherAbi,
+      functionName: "getCommitments",
+    });
     let index = 0;
     let identity = await ticketIdentity(signature, index);
     while (taken.includes(identity.commitment)) identity = await ticketIdentity(signature, ++index);
@@ -92,7 +103,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
     });
 
   return (
-    <section className="sale" aria-labelledby="sale-title">
+    <section className="panel sale" aria-labelledby="sale-title">
       <header>
         <h2 id="sale-title">
           {sale.name} <span className="muted">{sale.symbol}</span>
@@ -117,104 +128,11 @@ export function SalePanel({ sale, account, refresh }: Props) {
         sold={sale.sold}
         vetoes={(open ?? last)?.vetoes ?? 0}
         needed={sale.vetoesNeeded}
-        caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${balls(open.vetoes)} of ${sale.vetoesNeeded} needed` : ""}.`}
+        caption={`${sale.sold} of ${sale.ticketCount} tickets sold${open ? `, ${balls(open.vetoes)} of ${sale.vetoesNeeded} needed` : ""}`}
       />
 
-      <dl className="facts">
-        <div>
-          <dt>Ticket</dt>
-          <dd>{money(sale.ticketPrice)}</dd>
-        </div>
-        <div>
-          <dt>Sold</dt>
-          <dd>
-            {sale.sold} of {sale.ticketCount}
-          </dd>
-        </div>
-        <div>
-          <dt>Vetoes that block</dt>
-          <dd>{sale.vetoesNeeded}</dd>
-        </div>
-        <div>
-          <dt>Veto window</dt>
-          <dd>{duration(sale.vetoWindow)}</dd>
-        </div>
-        <div>
-          <dt>{sale.launched ? "Tax waiting" : "Sale closes"}</dt>
-          <dd>{sale.launched ? money(sale.available) : when(sale.saleDeadline)}</dd>
-        </div>
-      </dl>
-
-      {!account && <p className="muted">Connect a wallet to take part.</p>}
-      {sale.launched && !open && !last && sale.available === 0n && (
-        <p className="muted">The token has launched. Its trade tax collects here, and the creator has to ask for it.</p>
-      )}
-      {last && (
-        <p className="result">
-          Payout {last.id.toString()}, {money(last.amount)}:{" "}
-          {last.vetoes >= sale.vetoesNeeded
-            ? `blocked by ${balls(last.vetoes)}. It was split between the ticket holders.`
-            : `passed with ${balls(last.vetoes)}. It went to the creator.`}
-        </p>
-      )}
-
-      {account && !sale.launched && !expired && !full && (
-        <div className="actions">
-          <button className="slip dark" disabled={status.busy} onClick={() => run("Buying a ticket", buy)}>
-            Buy a ticket for {money(sale.ticketPrice)}
-          </button>
-          <p className="muted">
-            You sign a message first. It creates the secret this ticket vetoes with, and stays in your browser. The last
-            ticket launches the token.
-            {!native && " Test USD is free: the app mints what you need, then your wallet asks you to approve it and buy."}
-          </p>
-        </div>
-      )}
-
-      {account && expired && (sale.mine?.tickets ?? 0) > 0 && (
-        <div className="actions">
-          <button className="slip dark" disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
-            Refund my tickets
-          </button>
-          <p className="muted">The sale did not fill in time.</p>
-        </div>
-      )}
-
-      {account && sale.launched && (
-        <div className="actions">
-          {(sale.mine?.tickets ?? 0) > 0 && !sale.mine?.tokensClaimed && (
-            <button className="slip" disabled={status.busy} onClick={() => run("Claiming tokens", send("claimTokens"))}>
-              Claim my tokens
-            </button>
-          )}
-          {(sale.mine?.vetoShare ?? 0n) > 0n && (
-            <button className="slip dark" disabled={status.busy} onClick={() => run("Claiming", send("claimVetoShare"))}>
-              Claim {money(sale.mine!.vetoShare)} from vetoed payouts
-            </button>
-          )}
-          {sale.waitingTax && sale.waitingTax.amount > 0n && (
-            <button className="slip" disabled={status.busy} onClick={() => run("Bringing in the tax", collectTax)}>
-              Bring in {money(sale.waitingTax.amount)} of trade tax
-            </button>
-          )}
-          {isCreator && !open && sale.available > 0n && (
-            <button className="slip dark" disabled={status.busy} onClick={() => run("Requesting payout", send("requestPayout"))}>
-              Request {money(sale.available)}
-            </button>
-          )}
-          {isCreator && sale.creatorOwed > 0n && (
-            <button className="slip dark" disabled={status.busy} onClick={() => run("Withdrawing", send("withdrawCreator"))}>
-              Withdraw {money(sale.creatorOwed)}
-            </button>
-          )}
-        </div>
-      )}
-
       {open && (
-        <div className="payout">
-          <h3>
-            Payout {open.id.toString()}: {money(open.amount)}
-          </h3>
+        <PayoutSlip id={open.id.toString()} amount={plain(open.amount)} unit={sale.unit} state="open">
           <p>
             {open.vetoes >= sale.vetoesNeeded
               ? `${balls(open.vetoes)}: enough to block this payout.`
@@ -223,7 +141,7 @@ export function SalePanel({ sale, account, refresh }: Props) {
           </p>
           {!votingOpen && account && (
             <button
-              className="slip dark"
+              className="btn ink"
               disabled={status.busy}
               onClick={() =>
                 run("Settling", async () =>
@@ -240,7 +158,117 @@ export function SalePanel({ sale, account, refresh }: Props) {
               Settle payout
             </button>
           )}
-          {votingOpen && <Veto sale={sale} id={open.id} account={account} refresh={refresh} />}
+          {votingOpen && <Veto sale={sale} id={open.id} account={account} connect={connect} refresh={refresh} />}
+        </PayoutSlip>
+      )}
+      {last && (
+        <PayoutSlip
+          id={last.id.toString()}
+          amount={plain(last.amount)}
+          unit={sale.unit}
+          state={last.vetoes >= sale.vetoesNeeded ? "blocked" : "paid"}
+        >
+          <p>
+            {last.vetoes >= sale.vetoesNeeded
+              ? `${balls(last.vetoes)}, and ${sale.vetoesNeeded} block a payout. The money was split between the ticket holders.`
+              : `${balls(last.vetoes)}, and it takes ${sale.vetoesNeeded} to block a payout.`}
+          </p>
+        </PayoutSlip>
+      )}
+
+      <dl className="facts">
+        <div>
+          <dt>Ticket</dt>
+          <dd>{money(sale.ticketPrice)}</dd>
+        </div>
+        <div>
+          <dt>Sold</dt>
+          <dd>
+            {sale.sold} of {sale.ticketCount}
+          </dd>
+        </div>
+        <div>
+          <dt>Votes to block</dt>
+          <dd>{sale.vetoesNeeded}</dd>
+        </div>
+        <div>
+          <dt>Time to vote</dt>
+          <dd>{duration(sale.vetoWindow)}</dd>
+        </div>
+        <div>
+          <dt>{sale.launched ? "Tax waiting" : "Sale closes"}</dt>
+          <dd>{sale.launched ? money(sale.available) : when(sale.saleDeadline)}</dd>
+        </div>
+      </dl>
+
+      {!account && !sale.launched && !expired && (
+        <div className="actions">
+          <button className="btn" onClick={connect}>
+            Connect a wallet to buy a ticket
+          </button>
+        </div>
+      )}
+      {sale.launched && !open && !last && sale.available === 0n && (
+        <p className="muted">The token has launched. Its trade tax collects here, and the creator has to ask for it.</p>
+      )}
+      {account && !sale.launched && !expired && !full && (
+        <div className="actions">
+          <button className="btn" disabled={status.busy} onClick={() => run("Buying a ticket", buy)}>
+            Buy a ticket for {money(sale.ticketPrice)}
+          </button>
+          <p className="muted">
+            You sign a message first. It creates the secret this ticket votes with, and stays in your browser. The last
+            ticket launches the token.
+            {!native &&
+              " Test USD is free: the app mints what you need, then your wallet asks you to approve it and buy."}
+          </p>
+        </div>
+      )}
+
+      {account && expired && (sale.mine?.tickets ?? 0) > 0 && (
+        <div className="actions">
+          <button className="btn" disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
+            Refund my tickets
+          </button>
+          <p className="muted">The sale did not fill in time.</p>
+        </div>
+      )}
+
+      {account && sale.launched && (
+        <div className="actions">
+          {(sale.mine?.tickets ?? 0) > 0 && !sale.mine?.tokensClaimed && (
+            <button
+              className="btn line"
+              disabled={status.busy}
+              onClick={() => run("Claiming tokens", send("claimTokens"))}
+            >
+              Claim my tokens
+            </button>
+          )}
+          {(sale.mine?.vetoShare ?? 0n) > 0n && (
+            <button className="btn" disabled={status.busy} onClick={() => run("Claiming", send("claimVetoShare"))}>
+              Claim {money(sale.mine!.vetoShare)} from vetoed payouts
+            </button>
+          )}
+          {sale.waitingTax && sale.waitingTax.amount > 0n && (
+            <button className="btn line" disabled={status.busy} onClick={() => run("Bringing in the tax", collectTax)}>
+              Bring in {money(sale.waitingTax.amount)} of trade tax
+            </button>
+          )}
+          {isCreator && !open && sale.available > 0n && (
+            <button
+              className="btn"
+              disabled={status.busy}
+              onClick={() => run("Requesting payout", send("requestPayout"))}
+            >
+              Request {money(sale.available)}
+            </button>
+          )}
+          {isCreator && sale.creatorOwed > 0n && (
+            <button className="btn" disabled={status.busy} onClick={() => run("Withdrawing", send("withdrawCreator"))}>
+              Withdraw {money(sale.creatorOwed)}
+            </button>
+          )}
         </div>
       )}
 
@@ -249,9 +277,23 @@ export function SalePanel({ sale, account, refresh }: Props) {
   );
 }
 
-function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account: Address | undefined; refresh: () => Promise<void> }) {
+function Veto({
+  sale,
+  id,
+  account,
+  connect,
+  refresh,
+}: {
+  sale: Sale;
+  id: bigint;
+  account: Address | undefined;
+  connect: () => void;
+  refresh: () => Promise<void>;
+}) {
   const { status, run } = useAction(refresh);
   const [proof, setProof] = useState("");
+  const [copied, copy] = useCopy();
+  const relayer = useRelayer();
   const holds = (sale.mine?.tickets ?? 0) > 0;
 
   async function prove() {
@@ -268,9 +310,9 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
       const veto = await proveVeto(identity, commitments, scope);
       if (spent.includes(veto.nullifier)) continue;
       setProof(encodeProof(veto));
-      return "Proof ready. It does not say which ticket or wallet made it.";
+      return "Your vote is ready. It does not say which ticket or wallet made it.";
     }
-    throw new Error("None of your tickets can veto this payout again.");
+    throw new Error("None of your tickets can vote on this payout again.");
   }
 
   async function viaRelayer() {
@@ -287,7 +329,9 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
 
   async function fromWallet() {
     const decoded: VetoProof = decodeProof(proof);
-    const hash = await (await wallet()).writeContract({
+    const hash = await (
+      await wallet()
+    ).writeContract({
       account: account!,
       address: sale.address,
       abi: launcherAbi,
@@ -300,36 +344,73 @@ function Veto({ sale, id, account, refresh }: { sale: Sale; id: bigint; account:
 
   return (
     <div className="veto">
-      {holds && (
-        <button className="slip dark" disabled={status.busy} onClick={() => run("Building your proof", prove)}>
-          Make a veto proof
+      {!account && !proof && (
+        <button className="btn ink" onClick={connect}>
+          Connect the wallet that holds your ticket
         </button>
       )}
-      <details>
-        <summary>{proof ? "Show the proof to copy it" : "Paste a proof made on another device"}</summary>
+      {holds && !proof && (
+        <button className="btn ink" disabled={status.busy} onClick={() => run("Making your vote", prove)}>
+          Make my secret vote
+        </button>
+      )}
+      {proof && relayer === "on" && (
+        <button
+          className="btn ink"
+          disabled={status.busy}
+          onClick={() => run("Sending through the relayer", viaRelayer)}
+        >
+          Send my secret vote
+        </button>
+      )}
+      {proof && relayer === "off" && (
+        <p>
+          The relayer is off right now, so a wallet has to send this vote. Everyone can see which wallet does. Copy the
+          vote and send it from one that has nothing to do with this sale.
+        </p>
+      )}
+      <details open={proof !== "" && relayer === "off"}>
+        <summary>{proof ? "Send it from another wallet" : "I have a vote made on another device"}</summary>
         <textarea
-          aria-label="Veto proof"
+          aria-label="Your vote as text"
           rows={3}
           value={proof}
           onChange={(event) => setProof(event.target.value)}
           spellCheck={false}
         />
+        {proof && (
+          <div className="actions">
+            <button className="btn inkline" onClick={() => copy(proof)}>
+              {copied ? "Copied" : "Copy my vote"}
+            </button>
+            <button
+              className="btn inkline"
+              disabled={status.busy || !account}
+              onClick={() => run("Sending the vote", fromWallet)}
+            >
+              {account ? `Send from ${short(account)}` : "Connect a wallet to send it"}
+            </button>
+          </div>
+        )}
+        {proof && holds && (
+          <p className="warning">
+            {short(account!)} holds tickets in this sale. If it sends the vote, everyone can see that you objected.
+          </p>
+        )}
       </details>
-      <div className="actions">
-        <button className="slip dark" disabled={status.busy || !proof} onClick={() => run("Sending through the relayer", viaRelayer)}>
-          Send through the relayer
-        </button>
-        <button className="slip" disabled={status.busy || !proof || !account} onClick={() => run("Vetoing", fromWallet)}>
-          Send from this wallet
-        </button>
-      </div>
-      {holds && (
-        <p className="warning">
-          This wallet holds tickets. If it sends the veto itself, everyone can see it was you. Use the relayer, or copy
-          the proof and submit it from a wallet with no link to this one.
-        </p>
-      )}
       <StatusLine status={status} />
     </div>
   );
+}
+
+/** Whether the site's relayer has a key and gas. */
+function useRelayer() {
+  const [state, setState] = useState<"asking" | "on" | "off">("asking");
+  useEffect(() => {
+    fetch("/api/veto")
+      .then((response) => response.json() as Promise<{ ready?: boolean }>)
+      .then(({ ready }) => setState(ready ? "on" : "off"))
+      .catch(() => setState("off"));
+  }, []);
+  return state;
 }

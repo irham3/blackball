@@ -10,12 +10,18 @@ const fields = [
   { name: "name", label: "Token name", value: "Quiet Ledger", type: "text" },
   { name: "symbol", label: "Symbol", value: "LEDGER", type: "text" },
   { name: "ticketCount", label: "Tickets", value: "10", type: "number", min: 2, max: 1000 },
-  { name: "vetoPercent", label: "Veto share (10 to 50%)", value: "30", type: "number", min: 10, max: 50 },
+  { name: "vetoPercent", label: "Votes that block (10 to 50%)", value: "30", type: "number", min: 10, max: 50 },
   { name: "saleHours", label: "Sale length (hours)", value: "48", type: "number", min: 1 },
-  { name: "vetoMinutes", label: "Veto window (minutes)", value: "4320", type: "number", min: 1 },
+  { name: "vetoMinutes", label: "Time to vote (minutes)", value: "4320", type: "number", min: 1 },
 ];
 
-export function CreateSale({ account, onCreated }: { account: Address | undefined; onCreated: (sale: Address) => void }) {
+interface Props {
+  account: Address | undefined;
+  connect: () => void;
+  onCreated: (sale: Address) => void;
+}
+
+export function CreateSale({ account, connect, onCreated }: Props) {
   const { status, run } = useAction();
   const [currency, setCurrency] = useState<(typeof currencies)[number]>(currencies[1]);
   const [price, setPrice] = useState<string>(currencies[1].price);
@@ -63,7 +69,7 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
 
   return (
     <form
-      className="create"
+      className="panel create"
       onSubmit={submit}
       onChange={(event) => setTickets(Number(new FormData(event.currentTarget).get("ticketCount")))}
     >
@@ -117,7 +123,15 @@ export function CreateSale({ account, onCreated }: { account: Address | undefine
           ? `Flap needs about ${currency.minRaise.toLocaleString("en")} ${currency.unit} to launch, so a sale this small can never finish.`
           : "That is enough for Flap to launch the token when the last ticket sells."}
       </p>
-      <button className="slip dark" disabled={status.busy || !account || tooSmall}>{account ? "Create the sale" : "Connect a wallet first"}</button>
+      {account ? (
+        <button className="btn big" disabled={status.busy || tooSmall}>
+          Create the sale
+        </button>
+      ) : (
+        <button type="button" className="btn big" onClick={connect}>
+          Connect a wallet to create it
+        </button>
+      )}
       <StatusLine status={status} />
     </form>
   );

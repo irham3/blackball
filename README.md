@@ -5,23 +5,31 @@
 
 Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1a1411)](LICENSE)
 
-**Live app:** https://blackball-app.pages.dev · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
+**App:** https://blackball-app.pages.dev. The video is not published yet. See also the [threat model](THREAT-MODEL.md) and the [submission checklist](docs/submission.md).
 
 Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
-![A wooden ballot box between a white ball that pays the creator and a black ball that blocks the payout](docs/screenshot-desktop.jpg)
+![A wooden ballot box with three black balls among ten, and a red payout slip that says Blocked](docs/screenshot-desktop.jpg)
+
+## Use it
+
+Everything runs in the browser on BSC testnet, with test money only.
+
+1. Open the [app](https://blackball-app.pages.dev) and press **Drop my black ball**. Your browser makes a real zero-knowledge vote and checks it. Drop a second one and the box refuses it.
+2. Follow a whole sale in the [example](https://blackball-app.pages.dev/#example): buy the last three tickets, ask for the tax, press **Drop black**, settle. It takes under a minute and needs no wallet. Its numbers are made up and nothing is sent.
+3. Buy a ticket in the [live sale](https://blackball-app.pages.dev/#desk). The app adds BSC testnet to your wallet and mints the test USD. You need a little free tBNB from the [faucet](https://www.bnbchain.org/en/testnet-faucet).
+
+The [docs](https://blackball-app.pages.dev/#docs) cover voting, opening your own sale, and reading a sale from code.
+
+![Three black balls blocked the payout, and the money is split between ten tickets](docs/screenshot-example.jpg)
 
 It is for people who buy into token launches and want a say in what the creator takes out afterwards. The creator cannot touch the trade tax until the buyers have had time to stop it.
 
 ## The problem
 
 A token creator collects trade tax. Backers who think the money is being misused can sell, or they can complain in public under a wallet the creator can see, and risk being left out of the next sale. Blackball gives them a veto that carries no name.
-
-## Try it
-
-Open the [live app](https://blackball-app.pages.dev), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-app.pages.dev/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
 
 ## How it works
 
@@ -75,26 +83,48 @@ Take Flap out and there is no money to vote on.
 | Who bought tickets, and what they paid | Public | Public |
 | How many objected, and the result | Visible | Public |
 
-The limits matter. With ten tickets you hide among ten, and if every ticket vetoes, nothing is hidden. The relayer sees your IP address. The full list is in the [threat model](THREAT-MODEL.md).
+The limits matter. With ten tickets you hide among ten, and if every ticket vetoes, nothing is hidden. The relayer sees your IP address, and the RPC node sees which sale you read. The full list is in the [threat model](THREAT-MODEL.md).
 
 ## What is real and what is not
 
 | Part | State |
 |---|---|
 | Contracts, including the launch on Flap | On BSC testnet, source verified on Sourcify. Also tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
-| Secret vote on the first page | Illustration with example numbers; no proof and no transaction |
-| "Cast a real secret vote" on the website | Real proof and verification in your browser; no chain transaction |
+| Ballot box on the first page | Your vote is a real proof, made and checked in your browser. The other votes and the count are an example, with the amounts of our testnet run. Nothing is sent |
+| "Follow" and "Search a real vote" on the first page | Read from BSC testnet by [`scripts/run-data.ts`](web/scripts/run-data.ts) and stored with the site |
+| Vote in the example sale | Real proof and verification in your browser; no chain transaction |
 | Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
-| Token sales on the website | Live sales read from BSC testnet. A separate example with made-up numbers, labelled as one, works without a wallet |
-| Veto relayer | Deployed with the web app. It sends votes once its key is set; until then the app says so, and you can send a proof from an unrelated wallet |
+| Token sales on the website | Live sales read from BSC testnet. The example sale has made-up numbers, says so, and works without a wallet |
+| Veto relayer | Deployed with the web app. It sends votes once its key is set and holds gas. Until then the app says so, and you can send your vote from a wallet that has nothing to do with the sale. That wallet is public |
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
 
-![A finished sale from our first BSC testnet run, in the web app: three black balls blocked a payout of 341.57681 test USD](docs/screenshot-sale.jpg)
+## Layout
 
-## Run it
+| Path | What |
+|---|---|
+| `contracts/src/BlackballLauncher.sol` | Sale, launch, payouts, veto |
+| `contracts/src/BlackballLauncherFactory.sol` | Flap `lf-v1` factory |
+| `contracts/src/flap/` | Flap's base contracts, unchanged, from [FlapPoolLaunchVaultExample](https://github.com/flap-sh/FlapPoolLaunchVaultExample) at `29334f6` (MIT) |
+| `web/` | React app and relayer |
+
+## Addresses
+
+| What | Address (BSC testnet, chain 97) |
+|---|---|
+| Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
+| Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
+| Blackball factory | [`0xd95291C86793Af5141a3628aE0a628d473F8B139`](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [verified source](https://repo.sourcify.dev/97/0xd95291C86793Af5141a3628aE0a628d473F8B139) |
+| Finished sale, payout blocked | [`0x0F89c7ecAD3232E565472bd72a965b42122D6F17`](https://testnet.bscscan.com/address/0x0F89c7ecAD3232E565472bd72a965b42122D6F17) |
+| Token it launched on Flap | [`0xb0269C021a323CDd25033ef0cd29187e71597777`](https://testnet.bscscan.com/address/0xb0269C021a323CDd25033ef0cd29187e71597777) |
+| Open sale to try, until 9 February 2027 | [`0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5`](https://testnet.bscscan.com/address/0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5) |
+| Relayer used in the run | [`0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689`](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) |
+
+Transaction links for every step are in [docs/testnet-run.md](docs/testnet-run.md).
+
+## Contributing
 
 Needs Foundry, Node 22.18 or later, and git.
 
@@ -170,7 +200,13 @@ The site and the relayer run on Cloudflare Pages. From `web/`:
 npm run build && npx wrangler pages deploy
 ```
 
-Set the relayer's key with `npx wrangler pages secret put RELAYER_KEY`, then deploy again. `functions/api/veto.ts` is the Cloudflare entry and `api/veto.ts` the Node one; both call `server/relay.ts`.
+Turn on the relayer with one command, also from `web/`:
+
+```bash
+npm run relayer:setup
+```
+
+It takes the relayer key left by `deploy:testnet`, or makes a new one in `.env.relayer`, which git ignores. It hands the key to Cloudflare without printing it, deploys the site, and prints the address to fund if the balance is low. The relayer takes five requests a minute from one address and sends about ten votes per 45 seconds in total. `functions/api/veto.ts` is the Cloudflare entry and `api/veto.ts` the Node one; both call `server/relay.ts`.
 
 ### Deploy the contracts alone
 
@@ -181,29 +217,6 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 ```
 
 `MIN_VETO_WINDOW` is the shortest veto window a creator may pick, in seconds. Leave it unset for three days; 600 is for demos.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `contracts/src/BlackballLauncher.sol` | Sale, launch, payouts, veto |
-| `contracts/src/BlackballLauncherFactory.sol` | Flap `lf-v1` factory |
-| `contracts/src/flap/` | Flap's base contracts, unchanged, from [FlapPoolLaunchVaultExample](https://github.com/flap-sh/FlapPoolLaunchVaultExample) at `29334f6` (MIT) |
-| `web/` | React app and relayer |
-
-## Addresses
-
-| What | Address (BSC testnet, chain 97) |
-|---|---|
-| Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
-| Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
-| Blackball factory | [`0xd95291C86793Af5141a3628aE0a628d473F8B139`](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [verified source](https://repo.sourcify.dev/97/0xd95291C86793Af5141a3628aE0a628d473F8B139) |
-| Finished sale, payout blocked | [`0x0F89c7ecAD3232E565472bd72a965b42122D6F17`](https://testnet.bscscan.com/address/0x0F89c7ecAD3232E565472bd72a965b42122D6F17) |
-| Token it launched on Flap | [`0xb0269C021a323CDd25033ef0cd29187e71597777`](https://testnet.bscscan.com/address/0xb0269C021a323CDd25033ef0cd29187e71597777) |
-| Open sale to try, until 9 February 2027 | [`0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5`](https://testnet.bscscan.com/address/0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5) |
-| Relayer used in the run | [`0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689`](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) |
-
-Transaction links for every step are in [docs/testnet-run.md](docs/testnet-run.md).
 
 ## Security
 
