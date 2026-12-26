@@ -140,7 +140,7 @@ The veto relayer runs beside it with `npm run relayer` (set `FACTORY`, `RPC_URL`
 cd web && npm install && npm run demo:fork
 ```
 
-This starts a local fork of BSC testnet, deploys the contracts there and runs a whole sale through Flap's Portal. Ten tickets sell, the token launches, and router trades produce tax. Three backers veto through the relayer code, then the payout is split between the tickets. It takes about two minutes, uses keys made for that run, and stops with an error if any step is wrong. The deployer starts with 0.1 tBNB, the same budget the public run asks for, and spends about 0.075.
+This starts a local fork of BSC testnet, deploys the contracts there and runs a whole sale through Flap's Portal. Ten tickets sell, the token launches, and router trades produce tax. Three backers veto through the relayer code, then the payout is split between the tickets. It takes about two minutes, uses keys made for that run, and stops with an error if any step is wrong. The fork is held at the 0.1 gwei testnet asks. The deployer starts with 0.009 tBNB, the same budget the public run asks for, and spends about 0.0084. Of that, 0.005 is the fee Flap's Portal charges for each sale.
 
 ### Use the web app on a local fork
 
@@ -154,13 +154,13 @@ Anvil's well-known dev accounts carry EIP-7702 delegations on the real testnet t
 
 ### Deploy to BSC testnet
 
-Put a throwaway key with at least 0.1 tBNB in `contracts/.env` as `DEPLOYER_KEY=0x...`, then:
+Put a throwaway key with at least 0.009 tBNB in `contracts/.env` as `DEPLOYER_KEY=0x...`, then:
 
 ```bash
 cd web && npm run deploy:testnet
 ```
 
-It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and leaves a second sale open for visitors. The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, run it again: it reuses the factory it already deployed.
+It runs the same steps as the rehearsal on the public testnet, waits out the ten-minute veto window, and returns the unused gas to that key. The relayer keeps enough for about 20 more votes. A second sale for visitors opens only if the key can pay another Portal fee, so start with 0.014 tBNB to get both. The factory address goes to `contracts/deployments/bsc-testnet.json`, the transaction links to `docs/testnet-run.md`, and the settings for the web app and relayer to `web/.env.testnet.local`, which git ignores. If it stops halfway, or you add tBNB later for the second sale, run it again. Finished steps and the keys made for the run are saved in `web/.env.testnet-run.json`, which git also ignores.
 
 To deploy the contracts alone with a keystore:
 

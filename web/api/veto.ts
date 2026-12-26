@@ -56,6 +56,8 @@ async function relay(body: string): Promise<Hex> {
       abi: launcherAbi,
       functionName: "veto",
       args: [BigInt(id), decoded],
+      // BSC has no base fee, so one plain gas price is the whole cost.
+      gasPrice: await client.getGasPrice(),
     });
     const hash = await createWalletClient({ account, chain: bscTestnet, transport }).writeContract(request);
     // Held until mined, so a later copy fails in simulation.
