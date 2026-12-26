@@ -70,7 +70,7 @@ Take Flap out and there is no money to vote on.
 | | Objecting in public | Vetoing on Blackball |
 |---|---|---|
 | Who objected | Your wallet | One of the ticket holders |
-| Which ticket | Known | Not in the proof |
+| Which ticket | Known | Not in the proof. Every proof in a sale has the same depth and size |
 | Who sent the transaction | You | The relayer |
 | Who bought tickets, and what they paid | Public | Public |
 | How many objected, and the result | Visible | Public |
@@ -92,7 +92,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
 
-![The finished sale on BSC testnet in the web app: three black balls blocked a payout of 341.57681 test USD](docs/screenshot-sale.jpg)
+![A finished sale from our first BSC testnet run, in the web app: three black balls blocked a payout of 341.57681 test USD](docs/screenshot-sale.jpg)
 
 ## Run it
 
@@ -197,10 +197,10 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 |---|---|
 | Flap Pool Launch Portal, used by the contracts | `0x000042108465206185A077Edc3F3fd2b49060000` |
 | Test USD, accepted by the Portal | `0x190C989D5665a0e404B444b53CAE9AbCfb600157` |
-| Blackball factory | [`0x26002cb7C3741AA1982d51Eae38d9BB610F47D73`](https://testnet.bscscan.com/address/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73), [verified source](https://repo.sourcify.dev/97/0x26002cb7C3741AA1982d51Eae38d9BB610F47D73) |
-| Finished sale, payout blocked | [`0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D`](https://testnet.bscscan.com/address/0x7Fd169c70A88E9099C2DB4dEBE6578EE653A1e3D) |
-| Token it launched on Flap | [`0x6bf674Ee1D7e1474a1302f07eB19c48617387777`](https://testnet.bscscan.com/address/0x6bf674Ee1D7e1474a1302f07eB19c48617387777) |
-| Open sale to try, until 9 February 2027 | [`0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b`](https://testnet.bscscan.com/address/0xDd7436a8b5d3aDf318093221A2cA758c3D2Adc0b) |
+| Blackball factory | [`0xd95291C86793Af5141a3628aE0a628d473F8B139`](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [verified source](https://repo.sourcify.dev/97/0xd95291C86793Af5141a3628aE0a628d473F8B139) |
+| Finished sale, payout blocked | [`0x0F89c7ecAD3232E565472bd72a965b42122D6F17`](https://testnet.bscscan.com/address/0x0F89c7ecAD3232E565472bd72a965b42122D6F17) |
+| Token it launched on Flap | [`0xb0269C021a323CDd25033ef0cd29187e71597777`](https://testnet.bscscan.com/address/0xb0269C021a323CDd25033ef0cd29187e71597777) |
+| Open sale to try, until 9 February 2027 | [`0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5`](https://testnet.bscscan.com/address/0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5) |
 | Relayer used in the run | [`0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689`](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) |
 
 Transaction links for every step are in [docs/testnet-run.md](docs/testnet-run.md).

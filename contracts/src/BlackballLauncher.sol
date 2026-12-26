@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {ISemaphore} from "@semaphore-protocol/contracts/interfaces/ISemaphore.sol";
+import {ISemaphoreGroups} from "@semaphore-protocol/contracts/interfaces/ISemaphoreGroups.sol";
 import {SafeCastLib} from "solady/utils/SafeCastLib.sol";
 import {SafeTransferLib} from "solady/utils/SafeTransferLib.sol";
 
@@ -252,6 +253,9 @@ contract BlackballLauncher is LauncherBase, IStrategy {
         if (p.settled || block.timestamp >= p.deadline) revert VetoClosed();
         if (proof.scope != scopeOf(id) || proof.message != VETO) revert WrongScope();
         if (nullifierUsed[proof.nullifier]) revert AlreadyVetoed();
+        // A shorter proof would point to the last tickets, whose path to the root is shorter.
+        uint256 depth = ISemaphoreGroups(address(semaphore)).getMerkleTreeDepth(groupId);
+        if (proof.merkleTreeDepth != depth) revert InvalidProof();
         // `verifyProof`, not `validateProof`: the latter is open to anyone, so a copied proof could be
         // spent on Semaphore directly and never be counted here.
         if (!semaphore.verifyProof(groupId, proof)) revert InvalidProof();
