@@ -5,13 +5,13 @@
 
 Blackball lets the buyers of a new token on Flap block its creator's payouts in a secret vote.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-8c2f1f)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1a1411)](LICENSE)
 
 **Live app:** https://blackball-app.pages.dev · **Video:** not published yet · [Submission checklist](docs/submission.md) · [Threat model](THREAT-MODEL.md)
 
 Built on <a href="https://www.bnbchain.org"><img src="web/public/brand/partners/bnb-chain-on-dark.svg" alt="BNB Chain" height="44" align="middle"></a> with <a href="https://flap.sh"><img src="web/public/brand/partners/flap-on-dark.svg" alt="Flap" height="44" align="middle"></a> Pool Launch
 
-![A wooden ballot box between a white ball that pays the creator and a black ball that blocks the payout](docs/screenshot-desktop.jpg)
+![A wooden ballot box with three black balls among ten, and a red payout slip that says Blocked](docs/screenshot-desktop.jpg)
 
 It is for people who buy into token launches and want a say in what the creator takes out afterwards. The creator cannot touch the trade tax until the buyers have had time to stop it.
 
@@ -21,7 +21,11 @@ A token creator collects trade tax. Backers who think the money is being misused
 
 ## Try it
 
-Open the [live app](https://blackball-app.pages.dev), press **Block it**, and the box opens on three black balls that could be anyone's. Then go to [**Cast a real secret vote**](https://blackball-app.pages.dev/#try) and press **Drop my black ball**: your browser builds a real Semaphore proof for one ticket and checks it. No wallet is needed. Two sliders set the number of tickets and the other votes to block, and **See it as the creator** shows that your ball can no longer be picked out.
+Open the [live app](https://blackball-app.pages.dev) and press **Drop my black ball**. Two other buyers already object, so yours is the third vote and the payout is blocked. **The creator sees** shows the same box without the mark on your ball. This box is an illustration.
+
+For a real proof, open the [example sale](https://blackball-app.pages.dev/#example), buy the last three tickets, ask for the tax and press **Drop black**. Your browser builds a Semaphore proof for one ticket and checks it. **Try to vote twice** builds a second one, which carries the same one-time number and is refused. No wallet is needed.
+
+Further down the first page, [**Search a real vote for the voter**](https://blackball-app.pages.dev/#onchain) shows the three votes of our testnet run word by word and looks for each buyer's wallet in them.
 
 ## How it works
 
@@ -82,17 +86,18 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Part | State |
 |---|---|
 | Contracts, including the launch on Flap | On BSC testnet, source verified on Sourcify. Also tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
-| Secret vote on the first page | Illustration with example numbers; no proof and no transaction |
-| "Cast a real secret vote" on the website | Real proof and verification in your browser; no chain transaction |
+| Ballot box on the first page | Illustration with the amounts of our testnet run; no proof and no transaction |
+| "Follow" and "Search a real vote" on the first page | Read from BSC testnet by [`scripts/run-data.ts`](web/scripts/run-data.ts) and stored with the site |
+| Vote in the example sale | Real proof and verification in your browser; no chain transaction |
 | Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
-| Token sales on the website | Live sales read from BSC testnet. A separate example with made-up numbers, labelled as one, works without a wallet |
+| Token sales on the website | Live sales read from BSC testnet. The example sale has made-up numbers, says so, and works without a wallet |
 | Veto relayer | Deployed with the web app. It sends votes once its key is set; until then the app says so, and you can send a proof from an unrelated wallet |
 | Audit | None |
 | Mainnet | Not possible until Flap audits and enables the factory |
 
-![A finished sale from our first BSC testnet run, in the web app: three black balls blocked a payout of 341.57681 test USD](docs/screenshot-sale.jpg)
+![The finished sale on BSC testnet in the web app: three black balls blocked a payout of 1,646.5572 test USD](docs/screenshot-sale.jpg)
 
 ## Run it
 

@@ -2,19 +2,19 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
+import type { View } from "./route.ts";
 import { still } from "./shared.tsx";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /**
  * One smooth scroll for the page, advanced on GSAP's ticker so ScrollTrigger reads the same frame.
- * `past` turns true once the opening scene has left the top; `settle` restores the place after a page change.
+ * The returned `settle` restores the place after a page change.
  */
-export function usePageScroll(view: "home" | "desk") {
+export function usePageScroll(view: View) {
   const lenis = useRef<Lenis>(undefined);
   const homePlace = useRef(0);
-  const [past, setPast] = useState(false);
 
   useEffect(() => {
     history.scrollRestoration = "manual";
@@ -46,8 +46,6 @@ export function usePageScroll(view: "home" | "desk") {
   useEffect(() => {
     const save = () => {
       if (view === "home") homePlace.current = scrollY;
-      const scene = document.querySelector(".run");
-      setPast((scene?.getBoundingClientRect().bottom ?? 0) < 73);
     };
     addEventListener("scroll", save, { passive: true });
     return () => removeEventListener("scroll", save);
@@ -78,12 +76,13 @@ export function usePageScroll(view: "home" | "desk") {
 
   function settle() {
     lenis.current?.resize();
-    const section = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-    const place = view === "desk" ? 0 : (section ? section.getBoundingClientRect().top + scrollY : homePlace.current);
-    if (lenis.current) lenis.current.scrollTo(place, { immediate: true, force: true });
+    const section = view === "home" && location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    const place = view === "home" ? homePlace.current : 0;
+    if (lenis.current) lenis.current.scrollTo(section ?? place, { immediate: true, force: true });
+    else if (section) section.scrollIntoView();
     else scrollTo(0, place);
     ScrollTrigger.refresh();
   }
 
-  return { past, settle };
+  return settle;
 }

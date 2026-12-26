@@ -1,20 +1,36 @@
-import { GithubLogo } from "@phosphor-icons/react/dist/csr/GithubLogo";
 import { AnimatePresence, motion } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Readers } from "./Readers.tsx";
-import { page } from "./route.ts";
-import { Scene } from "./Scene.tsx";
+import { Compare } from "./Compare.tsx";
+import { Hero } from "./Hero.tsx";
+import { Limits } from "./Limits.tsx";
+import { Payout } from "./Payout.tsx";
+import { Planner } from "./Planner.tsx";
+import { page, type View } from "./route.ts";
 import { usePageScroll } from "./scroll.ts";
-import { REPO } from "./shared.tsx";
-import { Today } from "./Today.tsx";
+import { BuiltOnBnb, Mark, REPO, UsesFlap } from "./shared.tsx";
+import { VoteSearch } from "./VoteSearch.tsx";
 
-// The identity and chain libraries are heavy, so they arrive after the headline.
-const Practice = lazy(() => import("./Practice.tsx").then((module) => ({ default: module.Practice })));
+// The identity and chain libraries are heavy, so only the pages that need them load them.
 const Desk = lazy(() => import("./Desk.tsx"));
+const ExampleSale = lazy(() => import("./ExampleSale.tsx"));
+
+const HOME_LINKS = [
+  ["#rule", "What it changes"],
+  ["#run", "A real payout"],
+  ["#onchain", "A vote on chain"],
+  ["#sale", "Plan a sale"],
+  ["#limits", "Limits"],
+];
+const APP_LINKS = [
+  ["#desk", "Live sales"],
+  ["#example", "Example sale"],
+  ["#rule", "How it works"],
+];
 
 export function App() {
   const [view, setView] = useState(page);
-  const { past, settle } = usePageScroll(view);
+  const settle = usePageScroll(view);
+  const home = view === "home";
 
   useEffect(() => {
     const change = () => setView(page());
@@ -31,55 +47,69 @@ export function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className={view === "desk" || past ? "top solid" : "top"}>
+      <header className="top">
         <a className="brand" href="#">
-          <img src="/brand/mark.svg" alt="" width="34" height="34" />
-          Blackball
+          <Mark />
+          <span>Blackball</span>
         </a>
         <nav aria-label="Main">
-          <a href="#try" className="wide">
-            Build a real proof
-          </a>
-          <a href="#readers" className="wide">
-            Who sees what
-          </a>
-          <a href="#today" className="wide">
-            What works today
-          </a>
-          <a href="#desk" aria-current={view === "desk" ? "page" : undefined}>
-            Token sales
-          </a>
-          <a href={REPO} aria-label="Source code on GitHub">
-            <GithubLogo size={24} />
-          </a>
+          {(home ? HOME_LINKS : APP_LINKS).map(([href, text]) => (
+            <a key={href} href={href} aria-current={href === `#${view}` ? "page" : undefined}>
+              {text}
+            </a>
+          ))}
         </nav>
+        {home ? (
+          <a className="btn" href="#desk">
+            Open the app
+          </a>
+        ) : (
+          <a className="btn line" href={REPO}>
+            Source code
+          </a>
+        )}
       </header>
       <AnimatePresence mode="wait" onExitComplete={() => requestAnimationFrame(settle)}>
         <motion.main
           id="main"
           tabIndex={-1}
           key={view}
-          initial={{ y: 18 }}
-          animate={{ y: 0, transitionEnd: { transform: "none" } }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.16 } }}
-          transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+          transition={{ duration: 0.3 }}
         >
-          {view === "desk" ? (
-            <Suspense fallback={<div className="desk" />}>
-              <Desk />
-            </Suspense>
-          ) : (
-            <>
-              <Scene />
-              <Suspense fallback={<div id="try" className="practice wait" />}>
-                <Practice />
-              </Suspense>
-              <Readers />
-              <Today />
-            </>
-          )}
+          <Page view={view} />
         </motion.main>
       </AnimatePresence>
+      <footer>
+        <div className="wrap">
+          <a className="brand" href="#">
+            <Mark />
+            <span>Blackball</span>
+          </a>
+          <BuiltOnBnb />
+          <UsesFlap />
+          <a href={REPO}>Source code</a>
+          <a href={`${REPO}/blob/main/docs/testnet-run.md`}>Testnet run</a>
+          <small>Logos belong to their owners, who do not endorse this project</small>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function Page({ view }: { view: View }) {
+  if (view !== "home")
+    return <Suspense fallback={<div className="desk" />}>{view === "desk" ? <Desk /> : <ExampleSale />}</Suspense>;
+  return (
+    <>
+      <Hero />
+      <Compare />
+      <Payout />
+      <VoteSearch />
+      <Planner />
+      <Limits />
     </>
   );
 }

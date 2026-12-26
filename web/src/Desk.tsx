@@ -2,22 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import { connect, listSales } from "./chain.ts";
 import { CreateSale } from "./CreateSale.tsx";
-import { ExampleSale } from "./ExampleSale.tsx";
 import { saleFromUrl } from "./route.ts";
 import { SalePanel } from "./SalePanel.tsx";
 import { useSale } from "./useSale.ts";
 
-/** Everything that touches the chain. */
+/** Every live sale, and the forms that write to the chain. */
 export default function Desk() {
-  const [example, setExample] = useState(false);
-  return (
-    <section className="desk" id="sales">
-      {example ? <ExampleSale onLeave={() => setExample(false)} /> : <LiveDesk onExample={() => setExample(true)} />}
-    </section>
-  );
-}
-
-function LiveDesk({ onExample }: { onExample: () => void }) {
   const [account, setAccount] = useState<Address>();
   const [connectError, setConnectError] = useState<string>();
   const [selected, setSelected] = useState(saleFromUrl);
@@ -54,38 +44,38 @@ function LiveDesk({ onExample }: { onExample: () => void }) {
   }
 
   return (
-    <>
-      <div className="head">
+    <section className="desk" id="sales">
+      <div className="title">
         <h1>Sales on BSC testnet</h1>
         <div className="wallet">
           <button
-            className="slip dark"
+            className="btn"
             onClick={() =>
               connect().then(setAccount, (e: unknown) => setConnectError(e instanceof Error ? e.message : "Failed."))
             }
           >
             {account ? `${account.slice(0, 6)}…${account.slice(-4)}` : "Connect wallet"}
           </button>
-          <button className="slip" onClick={onExample}>
+          <a className="btn line" href="#example">
             Try an example without a wallet
-          </button>
+          </a>
           {connectError && !account && (
             <p className="status failed" role="alert">
-              {connectError} The practice vote on the first page works without one.
+              {connectError} The example sale works without one.
             </p>
           )}
         </div>
       </div>
       <div className="live">
         {error && (
-          <div className="sheet" role="alert">
+          <div className="panel" role="alert">
             <p>{error}</p>
             <div className="pair">
-              <button className="slip dark" onClick={() => void refresh()}>
+              <button className="btn" onClick={() => void refresh()}>
                 Try again
               </button>
               {selected && sales?.[0] && selected !== sales[0] && (
-                <button className="slip" onClick={() => open(sales[0])}>
+                <button className="btn line" onClick={() => open(sales[0])}>
                   Show the latest sale
                 </button>
               )}
@@ -93,14 +83,16 @@ function LiveDesk({ onExample }: { onExample: () => void }) {
           </div>
         )}
         {sale && <SalePanel key={`${sale.address}-${account}`} sale={sale} account={account} refresh={refresh} />}
-        {!sale && !error && !listFailed && (address || !sales) && <div className="skeleton" role="status" aria-label="Reading the sale" />}
-        {sales?.length === 0 && !address && <p className="sheet">No sales yet. Create the first one below</p>}
+        {!sale && !error && !listFailed && (address || !sales) && (
+          <div className="skeleton" role="status" aria-label="Reading the sale" />
+        )}
+        {sales?.length === 0 && !address && <p className="panel">No sales yet. Create the first one below</p>}
       </div>
       <aside>
         {listFailed && (
-          <div className="sheet" role="alert">
+          <div className="panel" role="alert">
             <p>Could not read the list of sales.</p>
-            <button className="slip dark" onClick={loadSales}>
+            <button className="btn" onClick={loadSales}>
               Try again
             </button>
           </div>
@@ -121,6 +113,6 @@ function LiveDesk({ onExample }: { onExample: () => void }) {
           </nav>
         )}
       </aside>
-    </>
+    </section>
   );
 }
