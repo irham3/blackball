@@ -46,6 +46,8 @@ const RPC = fork ? "http://127.0.0.1:8622" : UPSTREAM;
 const ROUTER: Address = "0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3";
 // Gas each part needs, measured on the fork and rounded up. Whatever the sale wallets do not use goes back.
 const GAS = { transfer: 21_000n, veto: 370_000n, openSale: 600_000n, creator: 800_000n, trader: 2_500_000n, backer: 400_000n, lastBacker: 5_800_000n, small: 130_000n };
+/** Flap's token hides a tax conversion that ran out of gas, so an estimate can be too low to bring in any tax. */
+const SWAP_GAS = 900_000n;
 const VISITOR_VETOES = 20n;
 const GAS_PRICE = parseGwei("0.1"); // What testnet asks; the fork is held at it.
 const RUN_GAS = 40_000_000n;
@@ -108,9 +110,11 @@ const mined = async (hash: Hex) => {
   return receipt;
 };
 
-async function send(account: PrivateKeyAccount, address: Address, abi: Abi, functionName: string, args: unknown[] = [], value = 0n) {
-  const { request } = await chain.simulateContract({ account, address, abi, functionName, args, value, gasPrice: await chain.getGasPrice() });
-  return mined(await chain.writeContract(request));
+async function send(account: PrivateKeyAccount, address: Address, abi: Abi, functionName: string, args: unknown[] = [], value = 0n, gas?: bigint) {
+  // Simulated without a gas price: some nodes would ask for a balance that covers 50 million gas.
+  const call = { account, address, abi, functionName, args, value };
+  await chain.simulateContract(call);
+  return mined(await chain.writeContract({ ...call, gas, gasPrice: await chain.getGasPrice() }));
 }
 
 /** Tops a wallet up to the gas it needs, plus a fifth in case the gas price moves. */
@@ -186,7 +190,7 @@ async function earnTax(trader: PrivateKeyAccount, token: Address) {
   await send(trader, TEST_USD, usdAbi, "mint", [trader.address, parseEther("100000")]);
   for (const asset of [TEST_USD, token]) await send(trader, asset, usdAbi, "approve", [ROUTER, maxUint256]);
   const swap = (amount: bigint, route: Address[]) =>
-    send(trader, ROUTER, routerAbi, "swapExactTokensForTokensSupportingFeeOnTransferTokens", [amount, 0n, route, trader.address, 2n ** 255n]);
+    send(trader, ROUTER, routerAbi, "swapExactTokensForTokensSupportingFeeOnTransferTokens", [amount, 0n, route, trader.address, 2n ** 255n], 0n, SWAP_GAS);
   let trades = 0;
   while ((await chain.readContract({ address: processor, abi: taxAbi, functionName: "marketQuoteBalance" })) === 0n) {
     check(trades < 40, "tax arrives within 40 trades");
