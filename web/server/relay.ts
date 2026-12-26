@@ -1,5 +1,5 @@
 // Veto relayer: submits a backer's proof from its own wallet, so the veto is not tied to theirs.
-// It keeps no logs. It still sees the sender's IP address while the request is open.
+// It keeps no logs. It sees the sender's IP address, and counts requests per address in memory for a minute.
 // Shared by the Cloudflare function in functions/api and the Node handler in api.
 import { createPublicClient, createWalletClient, http, isAddress, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
@@ -7,6 +7,7 @@ import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
 import { BLACKBALL_FACTORY } from "../src/flap.ts";
 import { decodeProof } from "../src/proof-format.ts";
+import { allowAnotherVote, allowVisitor } from "./limit.ts";
 
 export interface RelayEnv {
   FACTORY?: string;
@@ -15,6 +16,8 @@ export interface RelayEnv {
 }
 
 const MAX_BODY = 4096;
+const VETO_GAS = 370_000n;
+const isKey = (key: string | undefined): key is Hex => /^0x[0-9a-fA-F]{64}$/.test(key ?? "");
 /**
  * Proofs being sent right now, so parallel copies do not all simulate fine and burn gas. It only covers one
  * instance, and Cloudflare runs many. Across instances the chain decides: a copy either reuses the nonce and is
@@ -34,9 +37,7 @@ async function readBody(chunks: AsyncIterable<Uint8Array>): Promise<string> {
 
 async function relay(body: string, env: RelayEnv): Promise<Hex> {
   const { FACTORY = BLACKBALL_FACTORY, RELAYER_KEY, RPC_URL } = env;
-  if (!isAddress(FACTORY) || !/^0x[0-9a-fA-F]{64}$/.test(RELAYER_KEY ?? "")) {
-    throw new Error("Relayer is not configured.");
-  }
+  if (!isAddress(FACTORY) || !isKey(RELAYER_KEY)) throw new Error("Relayer is not configured.");
 
   const { launcher, id, proof } = JSON.parse(body) as { launcher?: unknown; id?: unknown; proof?: unknown };
   if (typeof launcher !== "string" || !isAddress(launcher) || typeof id !== "string" || typeof proof !== "string") {
@@ -57,10 +58,11 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
   if (inFlight.has(decoded.nullifier)) throw new Error("This veto is already being sent.");
   inFlight.add(decoded.nullifier);
   try {
-    const account = privateKeyToAccount(RELAYER_KEY as Hex, { nonceManager });
+    const account = privateKeyToAccount(RELAYER_KEY, { nonceManager });
     // Simulation rejects invalid and repeated proofs before any gas is paid.
     const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [BigInt(id), decoded] } as const;
     await client.simulateContract(call);
+    if (!(await allowAnotherVote(client, account.address))) throw new Error("The relayer is busy. Try again in a minute.");
     // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
     // some nodes would then ask for a balance that covers 50 million gas.
     const gasPrice = await client.getGasPrice();
@@ -73,15 +75,31 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
   }
 }
 
-/** Answers one request, whichever server it came through. */
+/** Whether a vote sent now would go through: there is a key, and it holds enough for the gas. */
+async function ready({ RELAYER_KEY, RPC_URL }: RelayEnv): Promise<boolean> {
+  if (!isKey(RELAYER_KEY)) return false;
+  const client = createPublicClient({ chain: bscTestnet, transport: http(RPC_URL) });
+  const [balance, gasPrice] = await Promise.all([
+    client.getBalance({ address: privateKeyToAccount(RELAYER_KEY).address }),
+    client.getGasPrice(),
+  ]);
+  return balance >= VETO_GAS * gasPrice;
+}
+
+type Data = { hash: Hex } | { ready: boolean } | { error: string };
+
+/** Answers one request, whichever server it came through. `visitor` is the address it came from. */
 export async function answer(
   method: string | undefined,
+  visitor: string,
   contentType: string | null | undefined,
   chunks: AsyncIterable<Uint8Array>,
   env: RelayEnv,
-): Promise<{ status: number; data: { hash: Hex } | { error: string } }> {
-  if (method !== "POST") return { status: 405, data: { error: "POST only." } };
+): Promise<{ status: number; data: Data }> {
+  if (method === "GET") return { status: 200, data: { ready: await ready(env).catch(() => false) } };
+  if (method !== "POST") return { status: 405, data: { error: "GET or POST only." } };
   if (!contentType?.startsWith("application/json")) return { status: 415, data: { error: "JSON only." } };
+  if (!allowVisitor(visitor)) return { status: 429, data: { error: "Too many tries. Wait a minute." } };
   try {
     return { status: 200, data: { hash: await relay(await readBody(chunks), env) } };
   } catch (error) {

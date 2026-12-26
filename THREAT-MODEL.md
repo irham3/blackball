@@ -11,7 +11,7 @@ It does not hide who bought tickets, what they paid, when vetoes arrived, how ma
 | Observer | What they learn | What limits it |
 |---|---|---|
 | Creator, or anyone reading the chain | The list of ticket buyers and the number of vetoes | The proof does not say which ticket made it, and every proof in a sale has the same depth and size |
-| Relayer operator | Your IP address and the proof you sent | It keeps no logs; you can submit the proof yourself from an unlinked wallet |
+| Relayer operator | Your IP address and the proof you sent | It keeps no logs, and counts requests per address in memory for a minute; you can submit the proof yourself from an unlinked wallet |
 | RPC node | Your IP address and which contract data your browser reads | Your browser downloads all spent nullifiers instead of asking about its own |
 | Another website | Nothing, unless you sign the same message there | The signing message names the sale and warns about this |
 
@@ -48,4 +48,6 @@ In our first testnet deployment a proof from ticket 9 or 10 of a ten ticket sale
 
 ## Not done
 
-No audit, and no rate limit on the relayer.
+No audit.
+
+The relayer takes five requests a minute from one address and sends about ten votes per 100 blocks. Someone with a ticket and many addresses can still use up its gas. Votes can then be sent from any wallet.

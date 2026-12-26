@@ -18,7 +18,7 @@ async function* chunksOf(body: ReadableStream<Uint8Array> | null) {
 }
 
 export async function onRequest({ request, env, waitUntil }: Context): Promise<Response> {
-  const work = answer(request.method, request.headers.get("content-type"), chunksOf(request.body), env);
+  const work = answer(request.method, request.headers.get("cf-connecting-ip") ?? "", request.headers.get("content-type"), chunksOf(request.body), env);
   // A voter who closes the page must not leave a proof half sent and marked as in flight.
   waitUntil(work);
   const { status, data } = await work;

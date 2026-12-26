@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "relayer": "node scripts/relayer.ts",
+    "relayer:setup": "node scripts/relayer-setup.ts",
     "demo:fork": "node scripts/demo.ts fork",
     "deploy:testnet": "node --env-file=../contracts/.env scripts/demo.ts testnet",
     "run-data": "node scripts/run-data.ts",
