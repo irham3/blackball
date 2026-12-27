@@ -18,7 +18,7 @@ Each payout request opens a veto window. A backer proves in zero knowledge (Sema
 
 **Built with:** Solidity, Flap Pool Launch (LauncherFactory and Launcher, spec lf-v1), Semaphore v4, Foundry fork tests against the live Portal, React, viem.
 
-**Status:** testnet prototype, deployed on BSC testnet, not audited. Flap has to audit and enable a factory before it can run on mainnet.
+**Status:** live on BSC testnet with verified source, fork tests against Flap's own Portal, and a [whole public sale](testnet-run.md). Mainnet needs Flap to review the factory and turn it on. Details are in [SECURITY.md](../SECURITY.md).
 
 **Who uses it and why now:** backers of Flap Pool Launch tokens, where the creator can keep earning trade tax long after the sale. Pool Launch lets the launch contract hold that tax, so backers can finally be given a say in it.
 
@@ -37,7 +37,7 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Flap Pool Launch integration: a working integration | `contracts/src/BlackballLauncher.sol`, `BlackballLauncherFactory.sol`; five fork tests in `contracts/test/Blackball.fork.t.sol` against the deployed Portal, for sales in BNB and in test USD | Met on BSC testnet: [factory](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [every transaction](testnet-run.md) |
 | Privacy design: what is protected and how | [THREAT-MODEL.md](../THREAT-MODEL.md), "What stays private" in the [docs](https://blackball-app.pages.dev/#docs) | Met |
 | Originality and utility: what it adds for issuers or participants | Anonymous veto over the creator's tax payouts; [README](../README.md#the-problem) | Met |
-| Working prototype: the core launch flow end to end | Web app: create, buy, launch, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met. The script ran the flow on public testnet ([links](testnet-run.md)); the web app's own buttons were tested on a local fork |
+| Working prototype: the core launch flow end to end | Web app: create, buy, launch, trade, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met. The script ran the flow on public testnet ([links](testnet-run.md)); the web app's own buttons were tested on a local fork |
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-app.pages.dev, live sales at https://blackball-app.pages.dev/app | Met; it lists the live testnet sales |
 | X post link | [Draft](x-post.md) | Not met |

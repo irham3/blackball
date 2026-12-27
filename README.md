@@ -19,7 +19,8 @@ Everything runs in the browser on BSC testnet, with test money only.
 
 1. Open the [app](https://blackball-app.pages.dev) and press **Drop my black ball**. Your browser makes a real zero-knowledge vote and checks it. Drop a second one and the box refuses it.
 2. Follow a whole sale in the [example](https://blackball-app.pages.dev/#example): buy the last three tickets, ask for the tax, press **Drop black**, settle. It takes under a minute and needs no wallet. Its numbers are made up and nothing is sent.
-3. Buy a ticket in the [live sale](https://blackball-app.pages.dev/app). The app adds BSC testnet to your wallet and mints the test USD. You need a little free tBNB from the [faucet](https://www.bnbchain.org/en/testnet-faucet).
+3. Buy a ticket in the [live sale](https://blackball-app.pages.dev/app). The app adds BSC testnet to your wallet and mints the test USD. You need a little free tBNB: the [faucet](https://www.bnbchain.org/en/testnet-faucet) gives it to wallets that hold 0.002 BNB on mainnet, and [BNB Chain's Telegram bot](https://t.me/bnbchain_official_bot) takes requests in chat.
+4. [Open your own sale](https://blackball-app.pages.dev/app#open) with **Fill in a sale for one person**. With two tickets and a 10-minute vote you can be the creator and every buyer: buy both tickets, trade the token, ask for the tax, block it, and claim your share.
 
 The [docs](https://blackball-app.pages.dev/#docs) cover voting, opening your own sale, and reading a sale from code.
 
@@ -91,15 +92,14 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 |---|---|
 | Contracts, including the launch on Flap | On BSC testnet, source verified on Sourcify. Also tested on a fork of BSC testnet against Flap's deployed Portal, with real Semaphore proofs, for sales in BNB and in test USD |
 | Ballot box on the first page | Your vote is a real proof, made and checked in your browser. The other votes and the count are an example, with the amounts of our testnet run. Nothing is sent |
-| "Follow" and "Search a real vote" on the first page | Read from BSC testnet by [`scripts/run-data.ts`](web/scripts/run-data.ts) and stored with the site |
+| "Search a real vote" below the docs | Read from BSC testnet by [`scripts/run-data.ts`](web/scripts/run-data.ts) and stored with the site |
 | Vote in the example sale | Real proof and verification in your browser; no chain transaction |
-| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three vetoes with the relayer on and three with it off, settle, claim, a payout that nobody blocks, and a refund after an unfilled sale. Not yet with a real wallet extension |
+| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build, once by one wallet that did every step and once by separate ones: create, buy, launch, trade, bring in the tax, payout request, three vetoes with the relayer on and three with it off, settle, claim, a payout that nobody blocks, and a refund after an unfilled sale. Not yet with a real wallet extension |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
 | Token sales on the website | Live sales read from BSC testnet. The example sale has made-up numbers, says so, and works without a wallet |
 | Veto relayer | Deployed with the web app. It sends votes once its key is set and holds gas. Until then the app says so, and you can send your vote from a wallet that has nothing to do with the sale. That wallet is public |
-| Audit | None |
-| Mainnet | Not possible until Flap audits and enables the factory |
+| Mainnet | Flap has to review the factory and turn it on first |
 
 ## Layout
 
@@ -220,7 +220,7 @@ cd contracts && MIN_VETO_WINDOW=600 forge script script/Deploy.s.sol --rpc-url h
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) to report a problem.
+See [SECURITY.md](SECURITY.md) for the state of the contracts and to report a problem.
 
 ## License
 
