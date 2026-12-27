@@ -19,7 +19,7 @@ Everything runs in the browser on BSC testnet, with test money only.
 
 1. Open the [app](https://blackball-app.pages.dev) and press **Drop my black ball**. Your browser makes a real zero-knowledge vote and checks it. Drop a second one and the box refuses it.
 2. Follow a whole sale in the [example](https://blackball-app.pages.dev/#example): buy the last three tickets, ask for the tax, press **Drop black**, settle. It takes under a minute and needs no wallet. Its numbers are made up and nothing is sent.
-3. Buy a ticket in the [live sale](https://blackball-app.pages.dev/#desk). The app adds BSC testnet to your wallet and mints the test USD. You need a little free tBNB from the [faucet](https://www.bnbchain.org/en/testnet-faucet).
+3. Buy a ticket in the [live sale](https://blackball-app.pages.dev/app). The app adds BSC testnet to your wallet and mints the test USD. You need a little free tBNB from the [faucet](https://www.bnbchain.org/en/testnet-faucet).
 
 The [docs](https://blackball-app.pages.dev/#docs) cover voting, opening your own sale, and reading a sale from code.
 
@@ -93,7 +93,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Ballot box on the first page | Your vote is a real proof, made and checked in your browser. The other votes and the count are an example, with the amounts of our testnet run. Nothing is sent |
 | "Follow" and "Search a real vote" on the first page | Read from BSC testnet by [`scripts/run-data.ts`](web/scripts/run-data.ts) and stored with the site |
 | Vote in the example sale | Real proof and verification in your browser; no chain transaction |
-| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three relayed vetoes, settle, claim, and a refund after an unfilled sale |
+| Full sale through the web app | Run on a local fork of BSC testnet with scripted wallets, on the production build: create, buy, launch, bring in the tax, payout request, three vetoes with the relayer on and three with it off, settle, claim, a payout that nobody blocks, and a refund after an unfilled sale. Not yet with a real wallet extension |
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
 | Token sales on the website | Live sales read from BSC testnet. The example sale has made-up numbers, says so, and works without a wallet |
