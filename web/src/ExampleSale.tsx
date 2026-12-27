@@ -81,7 +81,8 @@ export default function ExampleSale() {
       if (!(await verifyVeto(proof))) throw new Error("The proof did not verify.");
       setVote({ step: "done", proof, refused: before === proof.nullifier });
       if (before === undefined) to({ vetoes: NEEDED, phase: "counted" });
-    } catch {
+    } catch (error) {
+      console.error(error);
       setVote({ step: "failed" });
     }
   }
@@ -93,10 +94,15 @@ export default function ExampleSale() {
   }
 
   const again = (
-    <button className="btn big" onClick={restart}>
-      <ArrowCounterClockwise size={18} weight="bold" />
-      Start again
-    </button>
+    <div className="pair">
+      <a className="btn big" href="/app">
+        Do it in a live sale
+      </a>
+      <button className="btn big line" onClick={restart}>
+        <ArrowCounterClockwise size={18} weight="bold" />
+        Start again
+      </button>
+    </div>
   );
   const body: Record<Phase, ReactNode> = {
     open: (

@@ -1,3 +1,4 @@
+import { PlainError } from "./errors.ts";
 // The proof as text. Kept apart from the prover, so the relayer does not carry it.
 export interface VetoProof {
   merkleTreeDepth: bigint;
@@ -15,12 +16,12 @@ export function decodeProof(json: string): VetoProof {
   try {
     raw = JSON.parse(json) as Record<string, unknown> | null;
   } catch {
-    throw new Error(invalid);
+    throw new PlainError(invalid);
   }
   const points = raw?.points;
-  if (!raw || !Array.isArray(points) || points.length !== 8) throw new Error(invalid);
+  if (!raw || !Array.isArray(points) || points.length !== 8) throw new PlainError(invalid);
   const big = (value: unknown) => {
-    if ((typeof value !== "string" && typeof value !== "number") || !/^\d+$/.test(`${value}`)) throw new Error(invalid);
+    if ((typeof value !== "string" && typeof value !== "number") || !/^\d+$/.test(`${value}`)) throw new PlainError(invalid);
     return BigInt(value);
   };
   const [a, b, c, d, e, f, g, h] = points.map(big);

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { currencies } from "./flap.ts";
+import { DESK } from "./route.ts";
 import { rise, Say, Seg } from "./shared.tsx";
 
 const RANGE = {
@@ -63,7 +64,7 @@ export function Planner() {
     <section className="plan" id="sale">
       <div className="wrap">
         <div className="ctl">
-          <h2>Plan a sale before you open it</h2>
+          <h2>Launch a token with a vote</h2>
           <div className="f">
             <span>Paid in</span>
             <Seg
@@ -128,11 +129,16 @@ export function Planner() {
             <p>
               <Say>
                 {enough
-                  ? `When all ${count} tickets are sold, Flap launches the token in the same transaction.`
+                  ? `The last of the ${count} tickets launches the token on Flap`
                   : `Flap needs about ${amount(minRaise)} ${unit}, and ${count} tickets raise ${amount(raise)}. Raise the price or add tickets.`}
               </Say>
             </p>
           </div>
+          {enough && (
+            <a className="btn plan-open" href={`${DESK}?${new URLSearchParams({ unit, price: String(price), tickets: String(count), block: String(share) })}#open`}>
+              Open this sale
+            </a>
+          )}
           <dl>
             <div>
               <dt>Raised for the trading pool</dt>
@@ -141,13 +147,7 @@ export function Planner() {
               </dd>
             </div>
             <div>
-              <dt>A guess at one voter is right</dt>
-              <dd>
-                {needed} times in {count}
-              </dd>
-            </div>
-            <div>
-              <dt>Tickets a creator must buy to be unblockable</dt>
+              <dt>Tickets you would need to win every vote</dt>
               <dd>
                 {toControl}, for {amount(toControl * price)}
               </dd>

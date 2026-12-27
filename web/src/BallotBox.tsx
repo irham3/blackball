@@ -27,9 +27,9 @@ export function BallotBox({ total, sold, vetoes, needed, caption, yours }: Props
     <figure className="box">
       <div
         className={shown <= 10 ? "tray few" : "tray"}
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, ${shown <= 10 ? "96px" : "1fr"}))` }}
         role="img"
-        aria-label={`${sold} of ${total} tickets sold, ${vetoes} vetoes, ${needed} needed to block a payout`}
+        aria-label={`${sold} of ${total} tickets sold, ${vetoes} black, ${needed} block a payout`}
       >
         {Array.from({ length: shown }, (_, i) => {
           const kind = black.has(i) ? "black" : i < sold * scale ? "ivory" : "empty";

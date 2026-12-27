@@ -11,6 +11,7 @@ import {
   UserRejectedRequestError,
 } from "viem";
 import { factoryAbi, launcherAbi } from "./abi.ts";
+import { PlainError } from "./errors.ts";
 import { BLACKBALL_FACTORY, PUBLIC_RPCS } from "./flap.ts";
 
 declare global {
@@ -38,7 +39,7 @@ export const publicClient = createPublicClient({
 });
 
 function walletClient() {
-  if (!window.ethereum) throw new Error("There is no wallet in this browser.");
+  if (!window.ethereum) throw new PlainError("There is no wallet in this browser.");
   return createWalletClient({ chain, transport: custom(window.ethereum) });
 }
 
@@ -66,6 +67,17 @@ export async function connect(): Promise<Address> {
 export async function wallet() {
   await switchToTestnet();
   return walletClient();
+}
+
+/** Checks a transaction before the wallet asks. A node can lag behind the last step, so a refusal gets a second look. */
+export async function checked<T>(simulate: () => Promise<T>): Promise<T> {
+  try {
+    return await simulate();
+  } catch {
+    // The second attempt reports the reason if there is one.
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    return simulate();
+  }
 }
 
 export const signMessage = async (account: Address, message: string) =>

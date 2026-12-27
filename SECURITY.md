@@ -1,6 +1,6 @@
 # Security
 
-Blackball is a testnet prototype. The contracts have not been audited. Do not use it with real funds.
+Blackball runs on BSC testnet with test money. The contracts have not been audited, so do not use them with real funds. Their source is verified, and the tests run against Flap's deployed Portal.
 
 ## Reporting a problem
 

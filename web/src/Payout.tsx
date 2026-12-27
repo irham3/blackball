@@ -7,27 +7,27 @@ import { EXPLORER, short, still } from "./shared.tsx";
 const STEPS = [
   {
     title: "The tax collects in the sale",
-    text: `The token had launched at ${RUN.launchedAt} UTC. ${RUN.trades} trades later, their tax sat in the sale contract.`,
+    text: `${RUN.trades} trades of the new token paid it.`,
     tx: RUN.tx.tax,
   },
   {
     title: "The creator asks for it",
-    text: `Asking is the only way to get it. The buyers now have ${RUN.windowMinutes} minutes to object.`,
+    text: `Buyers get ${RUN.windowMinutes} minutes to object.`,
     tx: RUN.tx.ask,
   },
   {
     title: "Three buyers object",
-    text: "The relayer sends each vote from its own wallet, so no buyer signs anything.",
+    text: "Our server sends the votes, so no voter shows up on chain.",
     tx: RUN.votes[2]!,
   },
   {
     title: "The payout is blocked",
-    text: "Three of ten was the limit set when the sale opened. The creator gets nothing.",
+    text: "Three of ten was the limit. The creator gets nothing.",
     tx: RUN.tx.settle,
   },
   {
     title: "Ten buyers split it",
-    text: `Each ticket can claim ${SHARE}. In our run the wallet marked here has done so.`,
+    text: `Each ticket can claim ${SHARE}.`,
     tx: RUN.tx.claim,
   },
 ];
@@ -148,7 +148,7 @@ export function Payout() {
         <div className="wrap">
           <div className="tell">
             <h2>Follow {AMOUNT} test USD</h2>
-            <p className="note">A payout we ran on public BSC testnet, {RUN.date}</p>
+            <p className="note">What happens to the tax, in a sale we ran on BSC testnet</p>
             <ol className="steps">
               {STEPS.map(({ title, text, tx }, i) => (
                 <li key={title} className={i === step ? "on" : ""}>

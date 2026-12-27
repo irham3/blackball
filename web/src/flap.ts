@@ -7,6 +7,16 @@ export const BLACKBALL_FACTORY: Address = "0xd95291C86793Af5141a3628aE0a628d473F
 /** The dollar Flap's testnet Portal launches against. Anyone can mint it and it has no value. */
 export const TEST_USD: Address = "0x190C989D5665a0e404B444b53CAE9AbCfb600157";
 
+/** The PancakeSwap V2 router on BSC testnet that trades Flap's pools. */
+export const ROUTER: Address = "0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3";
+export const routerAbi = parseAbi([
+  "function WETH() view returns (address)",
+  "function getAmountsOut(uint256 amountIn, address[] path) view returns (uint256[] amounts)",
+  "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)",
+  "function swapExactETHForTokensSupportingFeeOnTransferTokens(uint256 amountOutMin, address[] path, address to, uint256 deadline) payable",
+  "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)",
+]);
+
 /** Public BSC testnet nodes, asked in this order. The next one answers when one is down. */
 export const PUBLIC_RPCS = ["https://bsc-testnet-rpc.publicnode.com", "https://data-seed-prebsc-1-s1.bnbchain.org:8545"];
 
