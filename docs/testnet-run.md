@@ -2,7 +2,7 @@
 
 BSC testnet, chain 97. Factory [0xd95291C8…](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139). One operator ran every wallet by script. Tickets were paid in the test USD that Flap's testnet Portal accepts; it has no value.
 
-Open sale to try: [Open Ledger](https://blackball-app.pages.dev/#desk), [0xc2aEBb4b…](https://testnet.bscscan.com/address/0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5)
+Open sale to try: [Open Ledger](https://blackball-app.pages.dev/app), [0xc2aEBb4b…](https://testnet.bscscan.com/address/0xc2aEBb4ba9171dDDfC83B8fcf7363804e1d877f5)
 
 The run took place on 26 December 2026. It stopped several times while buying tickets, because the public nodes had full queues, and continued from the last finished step.
 
@@ -12,7 +12,7 @@ It replaces a run from earlier that day on a factory at [0x26002cb7…](https://
 |---|---|---|
 | Deploy | factory [0xd95291C8…](https://testnet.bscscan.com/address/0xd95291C86793Af5141a3628aE0a628d473F8B139), [verified source](https://repo.sourcify.dev/97/0xd95291C86793Af5141a3628aE0a628d473F8B139) | [0xec08bdf3…](https://testnet.bscscan.com/tx/0xec08bdf3cd4b6e89d5007fd0744c30399d6c1b82258dd52514cace65b80d292a) |
 | Relayer | [0xd2608B3f…](https://testnet.bscscan.com/address/0xd2608B3f1002D20EecC0A8Fc8c383a65ab320689) holds the gas for the secret votes |  |
-| Open the sale | [0x0F89c7ec…](https://testnet.bscscan.com/address/0x0F89c7ecAD3232E565472bd72a965b42122D6F17), [on the site](https://blackball-app.pages.dev/?sale=0x0F89c7ecAD3232E565472bd72a965b42122D6F17#desk) | [0x9265e324…](https://testnet.bscscan.com/tx/0x9265e324b102d3380aefd82be3337d51cb3341023fc15fbbb58c9ebbaaade376) |
+| Open the sale | [0x0F89c7ec…](https://testnet.bscscan.com/address/0x0F89c7ecAD3232E565472bd72a965b42122D6F17), [on the site](https://blackball-app.pages.dev/app?sale=0x0F89c7ecAD3232E565472bd72a965b42122D6F17#desk) | [0x9265e324…](https://testnet.bscscan.com/tx/0x9265e324b102d3380aefd82be3337d51cb3341023fc15fbbb58c9ebbaaade376) |
 | Ticket 1 | sold | [0x8fa21112…](https://testnet.bscscan.com/tx/0x8fa211128a31ce51569308c8da94946d9854e0fb5a81584e66fad0ebe8e8cb75) |
 | Ticket 2 | sold | [0x09883f11…](https://testnet.bscscan.com/tx/0x09883f1161f7e5aec93447a13934641dd8ebf94dc99695b9f79a9bd4e1b6500b) |
 | Ticket 3 | sold | [0xc3db3dd8…](https://testnet.bscscan.com/tx/0xc3db3dd865d7361d200eaa4f78c6d84455f923ce7c22d7c2a0e6a3a8c6a1e3eb) |

@@ -138,7 +138,7 @@ export function VoteSearch() {
           </div>
         </motion.div>
         <p className="own-proof">
-          Want to make one yourself? The <a href="#example">example sale</a> builds a real proof in your browser,
+          Want to make one yourself? The <a href="/#example">example sale</a> builds a real proof in your browser,
           without a wallet.
         </p>
       </div>

@@ -179,7 +179,7 @@ export function Hero() {
                     : "Drop my black ball"}
             </button>
             {voted && (
-              <a className="next" href="#desk">
+              <a className="next" href="/app">
                 Vote in a live sale
               </a>
             )}

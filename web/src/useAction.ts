@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { BaseError, type Hex } from "viem";
+import type { Hex } from "viem";
 import { publicClient } from "./chain.ts";
+import { explain } from "./errors.ts";
 
 export interface Status {
   busy: boolean;
@@ -27,11 +28,11 @@ export function useAction(onDone?: () => Promise<void>) {
       } else {
         setStatus({ busy: false, message: result });
       }
-      await onDone?.();
     } catch (error) {
-      const message = error instanceof BaseError ? error.shortMessage : error instanceof Error ? error.message : "Failed.";
-      setStatus({ busy: false, failed: true, message });
+      setStatus({ busy: false, failed: true, message: explain(error) });
     }
+    // Also after a failure: the sale may have moved on, which is often why it failed.
+    await onDone?.();
   }
 
   return { status, run };

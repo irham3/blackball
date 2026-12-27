@@ -68,7 +68,7 @@ export default function Docs() {
         <article>
           <Section id="docs-start">
             <p>
-              The <a href="#example">example sale</a> needs no wallet. Buy the last three tickets, ask for the tax and
+              The <a href="/#example">example sale</a> needs no wallet. Buy the last three tickets, ask for the tax and
               drop black: your browser builds the same proof the contract checks. The numbers in it are made up and
               nothing is sent.
             </p>
@@ -77,7 +77,7 @@ export default function Docs() {
             <ol>
               <li>
                 Install a browser wallet such as <a href={WALLET_INSTALL}>MetaMask</a>, open the{" "}
-                <a href="#desk">live sales</a> and connect it. The app adds BSC testnet for you.
+                <a href="/app">live sales</a> and connect it. The app adds BSC testnet for you.
               </li>
               <li>
                 Get free tBNB for gas from the <a href={FAUCET}>BNB Chain faucet</a>.
@@ -102,7 +102,7 @@ export default function Docs() {
           </Section>
           <Section id="docs-open">
             <p>
-              Under <a href="#desk">live sales</a>, set the price, the number of tickets, the share that can block, and
+              Under <a href="/app">live sales</a>, set the price, the number of tickets, the share that can block, and
               how long buyers may vote. Flap charges 0.005 tBNB per sale and launches a token only if the sale raises about
               1,500 test USD or 2.5 tBNB. The <a href="#sale">planner</a> shows both before you pay.
             </p>
