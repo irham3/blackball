@@ -84,7 +84,7 @@ export function Limits() {
         <div className="go">
           <h2>Try it with test money</h2>
           <div className="pair">
-            <a className="btn ink" href="#desk">
+            <a className="btn ink" href="/app">
               Open the live sale
             </a>
             <a className="btn inkline" href="#docs">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { zeroAddress, type Address } from "viem";
 import { launcherAbi } from "./abi.ts";
 import { isSale, publicClient } from "./chain.ts";
+import { short } from "./shared.tsx";
 import { currencyOf, taxAbi, usdAbi } from "./flap.ts";
 
 /** Tax that trades have paid but nobody has sent on to the sale yet. */
@@ -11,9 +12,11 @@ async function readWaitingTax(token: Address) {
   return { processor, amount };
 }
 
+class UnknownSale extends Error {}
+
 async function readSale(address: Address, account: Address | undefined) {
   // A link can carry any address. Only our factory's sales get buttons that send money.
-  if (!(await isSale(address))) throw new Error("unknown sale");
+  if (!(await isSale(address))) throw new UnknownSale();
   const c = { address, abi: launcherAbi } as const;
   const [name, symbol, creator, ticketPrice, ticketCount, sold, vetoesNeeded, saleDeadline, vetoWindow, launched, token, payoutCount, reserved, creatorOwed, quoteToken] =
     await publicClient.multicall({
@@ -86,14 +89,18 @@ export type Sale = Awaited<ReturnType<typeof readSale>>;
 /** Live state of one sale, polled while the page is open. */
 export function useSale(address: Address | undefined, account: Address | undefined) {
   const [sale, setSale] = useState<Sale>();
-  const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<{ address: Address; message: string }>();
   const refresh = useCallback(async () => {
     if (!address) return;
     try {
       setSale(await readSale(address, account));
-      setError(undefined);
-    } catch {
-      setError("This is not a Blackball sale, or it cannot be read right now. Check the link.");
+      setFailure(undefined);
+    } catch (error) {
+      const message =
+        error instanceof UnknownSale
+          ? `${short(address)} is not a Blackball sale. Check the link.`
+          : "BSC testnet did not answer, so this sale may be out of date. The page keeps trying.";
+      setFailure({ address, message });
     }
   }, [address, account]);
 
@@ -106,6 +113,7 @@ export function useSale(address: Address | undefined, account: Address | undefin
     };
   }, [refresh]);
 
+  const error = failure?.address === address ? failure?.message : undefined;
   // Never show another sale, or another account's tickets, than the one asked for.
   return { sale: sale?.address === address && sale?.account === account ? sale : undefined, error, refresh };
 }

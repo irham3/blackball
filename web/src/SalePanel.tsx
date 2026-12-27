@@ -6,7 +6,7 @@ import { chain, publicClient, signMessage, wallet } from "./chain.ts";
 import { taxAbi, TEST_USD, usdAbi } from "./flap.ts";
 import { identityMessage, ticketIdentity } from "./identity.ts";
 import { proveVeto } from "./proof.ts";
-import { decodeProof, encodeProof, type VetoProof } from "./proof-format.ts";
+import { decodeProof, encodeProof } from "./proof-format.ts";
 import { confirmed, useAction, type Status } from "./useAction.ts";
 import { PayoutSlip } from "./PayoutSlip.tsx";
 import { short, useCopy } from "./shared.tsx";
@@ -29,6 +29,8 @@ export function StatusLine({ status }: { status: Status }) {
   );
 }
 
+type SimpleStep = "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare";
+
 interface Props {
   sale: Sale;
   account: Address | undefined;
@@ -48,9 +50,16 @@ export function SalePanel({ sale, account, connect, refresh }: Props) {
   const native = sale.quoteToken === zeroAddress;
   const money = amountIn(sale.unit);
 
-  const send =
-    (functionName: "refund" | "claimTokens" | "requestPayout" | "withdrawCreator" | "claimVetoShare") => async () =>
-      (await wallet()).writeContract({ account: account!, address: sale.address, abi: launcherAbi, functionName });
+  // Asking the contract first lets a step that cannot work say why, before the wallet opens.
+  const contract = { account: account!, address: sale.address, abi: launcherAbi } as const;
+  const send = (functionName: SimpleStep) => async () => {
+    const { request } = await publicClient.simulateContract({ ...contract, functionName });
+    return (await wallet()).writeContract(request);
+  };
+  const settle = (id: bigint) => async () => {
+    const { request } = await publicClient.simulateContract({ ...contract, functionName: "settle", args: [id] });
+    return (await wallet()).writeContract(request);
+  };
 
   /** Test USD is free on testnet, so the app mints what the ticket costs and approves exactly that. */
   async function prepareUsd(price: bigint) {
@@ -143,19 +152,14 @@ export function SalePanel({ sale, account, connect, refresh }: Props) {
             <button
               className="btn ink"
               disabled={status.busy}
-              onClick={() =>
-                run("Settling", async () =>
-                  (await wallet()).writeContract({
-                    account,
-                    address: sale.address,
-                    abi: launcherAbi,
-                    functionName: "settle",
-                    args: [open.id],
-                  }),
-                )
-              }
+              onClick={() => run("Settling", settle(open.id))}
             >
               Settle payout
+            </button>
+          )}
+          {!votingOpen && !account && (
+            <button className="btn ink" onClick={connect}>
+              Connect a wallet to settle it
             </button>
           )}
           {votingOpen && <Veto sale={sale} id={open.id} account={account} connect={connect} refresh={refresh} />}
@@ -196,7 +200,7 @@ export function SalePanel({ sale, account, connect, refresh }: Props) {
           <dd>{duration(sale.vetoWindow)}</dd>
         </div>
         <div>
-          <dt>{sale.launched ? "Tax waiting" : "Sale closes"}</dt>
+          <dt>{sale.launched ? "Tax waiting" : expired ? "Sale closed" : "Sale closes"}</dt>
           <dd>{sale.launched ? money(sale.available) : when(sale.saleDeadline)}</dd>
         </div>
       </dl>
@@ -225,12 +229,21 @@ export function SalePanel({ sale, account, connect, refresh }: Props) {
         </div>
       )}
 
-      {account && expired && (sale.mine?.tickets ?? 0) > 0 && (
+      {expired && (
         <div className="actions">
-          <button className="btn" disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
-            Refund my tickets
-          </button>
-          <p className="muted">The sale did not fill in time.</p>
+          {held > 0 && (
+            <button className="btn" disabled={status.busy} onClick={() => run("Refunding", send("refund"))}>
+              Refund my {held === 1 ? "ticket" : `${held} tickets`}
+            </button>
+          )}
+          {!account && sale.sold > 0 && (
+            <button className="btn" onClick={connect}>
+              Connect a wallet to get a refund
+            </button>
+          )}
+          <p className="muted">
+            This sale did not fill in time, so no token was launched. Everyone who bought a ticket gets the full price back.
+          </p>
         </div>
       )}
 
@@ -293,7 +306,7 @@ function Veto({
   const { status, run } = useAction(refresh);
   const [proof, setProof] = useState("");
   const [copied, copy] = useCopy();
-  const relayer = useRelayer();
+  const [relayer, setRelayer] = useRelayer();
   const holds = (sale.mine?.tickets ?? 0) > 0;
 
   async function prove() {
@@ -304,40 +317,52 @@ function Veto({
       publicClient.readContract({ ...c, functionName: "scopeOf", args: [id] }),
       publicClient.readContract({ ...c, functionName: "getSpentNullifiers", args: [id] }),
     ]);
+    let found = false;
     for (let index = 0; index < commitments.length; index++) {
       const identity = await ticketIdentity(signature, index);
       if (!commitments.includes(identity.commitment)) continue;
+      found = true;
       const veto = await proveVeto(identity, commitments, scope);
       if (spent.includes(veto.nullifier)) continue;
       setProof(encodeProof(veto));
       return "Your vote is ready. It does not say which ticket or wallet made it.";
     }
-    throw new Error("None of your tickets can vote on this payout again.");
+    throw new Error(
+      found
+        ? "Every ticket you hold has voted on this payout."
+        : "This signature opens none of the tickets. Sign with the wallet that bought them.",
+    );
   }
 
   async function viaRelayer() {
-    const response = await fetch("/api/veto", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ launcher: sale.address, id: id.toString(), proof }),
-    });
+    const body = JSON.stringify({ launcher: sale.address, id: id.toString(), proof });
+    let response: Response;
+    try {
+      response = await fetch("/api/veto", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch {
+      setRelayer("off");
+      throw new Error("The relayer did not answer. If the count does not go up in a minute, send the vote another way.");
+    }
     const data = (await response.json().catch(() => ({}))) as { hash?: string; error?: string };
-    if (!response.ok || !data.hash) throw new Error(data.error ?? "The relayer is not reachable. Use another wallet.");
+    if (!response.ok || !data.hash) throw new Error(data.error ?? "The relayer is not working. Send the vote another way.");
     setProof("");
     return data.hash;
   }
 
   async function fromWallet() {
-    const decoded: VetoProof = decodeProof(proof);
-    const hash = await (
-      await wallet()
-    ).writeContract({
+    const { request } = await publicClient.simulateContract({
       account: account!,
       address: sale.address,
       abi: launcherAbi,
       functionName: "veto",
-      args: [id, decoded],
+      args: [id, decodeProof(proof)],
     });
+    const hash = await (await wallet()).writeContract(request);
     setProof("");
     return hash;
   }
@@ -353,6 +378,9 @@ function Veto({
         <button className="btn ink" disabled={status.busy} onClick={() => run("Making your vote", prove)}>
           Make my secret vote
         </button>
+      )}
+      {account && !holds && !proof && (
+        <p>{short(account)} holds no ticket in this sale, so it has no vote of its own.</p>
       )}
       {proof && relayer === "on" && (
         <button
@@ -385,8 +413,8 @@ function Veto({
             </button>
             <button
               className="btn inkline"
-              disabled={status.busy || !account}
-              onClick={() => run("Sending the vote", fromWallet)}
+              disabled={status.busy}
+              onClick={account ? () => run("Sending the vote", fromWallet) : connect}
             >
               {account ? `Send from ${short(account)}` : "Connect a wallet to send it"}
             </button>
@@ -403,14 +431,16 @@ function Veto({
   );
 }
 
-/** Whether the site's relayer has a key and gas. */
+type Relayer = "asking" | "on" | "off";
+
+/** Whether the site's relayer has a key and gas. No answer counts as off, so the other way to vote appears. */
 function useRelayer() {
-  const [state, setState] = useState<"asking" | "on" | "off">("asking");
+  const [state, setState] = useState<Relayer>("asking");
   useEffect(() => {
-    fetch("/api/veto")
+    fetch("/api/veto", { signal: AbortSignal.timeout(10_000) })
       .then((response) => response.json() as Promise<{ ready?: boolean }>)
       .then(({ ready }) => setState(ready ? "on" : "off"))
       .catch(() => setState("off"));
   }, []);
-  return state;
+  return [state, setState] as const;
 }

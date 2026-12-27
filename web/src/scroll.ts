@@ -29,7 +29,7 @@ export function usePageScroll(view: View) {
     const glide = (event: MouseEvent) => {
       const href = (event.target as Element).closest("a")?.getAttribute("href");
       const section = href?.startsWith("#") && href.length > 1 ? document.getElementById(href.slice(1)) : null;
-      if (!section || event.metaKey || event.ctrlKey) return;
+      if (!section || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
       event.preventDefault();
       section.tabIndex = -1;
       history.pushState(null, "", href);

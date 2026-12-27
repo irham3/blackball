@@ -7,6 +7,9 @@ export const BLACKBALL_FACTORY: Address = "0xd95291C86793Af5141a3628aE0a628d473F
 /** The dollar Flap's testnet Portal launches against. Anyone can mint it and it has no value. */
 export const TEST_USD: Address = "0x190C989D5665a0e404B444b53CAE9AbCfb600157";
 
+/** Public BSC testnet nodes, asked in this order. The next one answers when one is down. */
+export const PUBLIC_RPCS = ["https://bsc-testnet-rpc.publicnode.com", "https://data-seed-prebsc-1-s1.bnbchain.org:8545"];
+
 export const portalAbi = parseAbi([
   "function newLauncher(address launcherFactory, bytes data) payable returns (address launcher)",
   "function SALT_LOCK_FEE() view returns (uint256)",

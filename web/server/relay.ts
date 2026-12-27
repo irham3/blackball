@@ -1,11 +1,12 @@
 // Veto relayer: submits a backer's proof from its own wallet, so the veto is not tied to theirs.
 // It keeps no logs. It sees the sender's IP address, and counts requests per address in memory for a minute.
 // Shared by the Cloudflare function in functions/api and the Node handler in api.
-import { createPublicClient, createWalletClient, http, isAddress, type Hex } from "viem";
+import { createPublicClient, createWalletClient, fallback, http, isAddress, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
-import { BLACKBALL_FACTORY } from "../src/flap.ts";
+import { BLACKBALL_FACTORY, PUBLIC_RPCS } from "../src/flap.ts";
+import { explain } from "../src/errors.ts";
 import { decodeProof } from "../src/proof-format.ts";
 import { allowVisitor, withinBudget } from "./limit.ts";
 
@@ -17,6 +18,7 @@ export interface RelayEnv {
 
 const MAX_BODY = 4096;
 const VETO_GAS = 370_000n;
+const nodes = (url: string | undefined) => (url ? http(url) : fallback(PUBLIC_RPCS.map((rpc) => http(rpc))));
 const isKey = (key: string | undefined): key is Hex => /^0x[0-9a-fA-F]{64}$/.test(key ?? "");
 /**
  * Proofs being sent right now, so parallel copies do not all simulate fine and burn gas. It only covers one
@@ -43,7 +45,7 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
   if (typeof launcher !== "string" || !isAddress(launcher) || typeof id !== "string" || typeof proof !== "string") {
     throw new Error("Expected launcher, id and proof.");
   }
-  const transport = http(RPC_URL);
+  const transport = nodes(RPC_URL);
   const client = createPublicClient({ chain: bscTestnet, transport });
   // Gas is only spent on sales made by our own factory.
   const known = await client.readContract({
@@ -79,7 +81,7 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
 /** Whether a vote sent now would go through: there is a key, and it holds enough for the gas. */
 async function ready({ RELAYER_KEY, RPC_URL }: RelayEnv): Promise<boolean> {
   if (!isKey(RELAYER_KEY)) return false;
-  const client = createPublicClient({ chain: bscTestnet, transport: http(RPC_URL) });
+  const client = createPublicClient({ chain: bscTestnet, transport: nodes(RPC_URL) });
   const [balance, gasPrice] = await Promise.all([
     client.getBalance({ address: privateKeyToAccount(RELAYER_KEY).address }),
     client.getGasPrice(),
@@ -104,7 +106,7 @@ export async function answer(
   try {
     return { status: 200, data: { hash: await relay(await readBody(chunks), env) } };
   } catch (error) {
-    return { status: 400, data: { error: error instanceof Error ? error.message.split("\n")[0] : "Failed." } };
+    return { status: 400, data: { error: explain(error) } };
   }
 }
 

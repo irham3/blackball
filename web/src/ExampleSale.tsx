@@ -179,7 +179,7 @@ export default function ExampleSale() {
         <h1>Example sale</h1>
         <div className="wallet">
           <p>Quiet Ledger, sold in ten tickets of {PRICE} tBNB. The numbers are made up and nothing is sent.</p>
-          <a className="btn line" href="#desk">
+          <a className="btn line" href="/app">
             See the live sales
           </a>
         </div>

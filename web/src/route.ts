@@ -1,15 +1,29 @@
+import type { Address } from "viem";
 import { isAddress } from "viem/utils";
-
-export const saleFromUrl = () => {
-  const value = new URLSearchParams(location.search).get("sale");
-  return value && isAddress(value) ? value : undefined;
-};
 
 export type View = "home" | "desk" | "example" | "docs";
 
-/** A shared sale link opens the desk. Any other hash is a section of the first page. */
+export const DESK = "/app";
+const isDesk = (pathname: string) => /^\/app(\.html)?\/?$/.test(pathname);
+
+/** The sale a link names. `broken` is a link that names something that is not an address. */
+export function saleLink(search = location.search): { sale?: Address; broken: boolean } {
+  const value = new URLSearchParams(search).get("sale");
+  if (!value) return { broken: false };
+  return isAddress(value) ? { sale: value, broken: false } : { broken: true };
+}
+
+/** Links from before the app had its own page: `/#desk`, `/?sale=0x…` and `/?sale=0x…#desk`. */
+export function movedTo({ pathname, search, hash }: Pick<Location, "pathname" | "search" | "hash">): string | undefined {
+  const old = hash === "#desk" || (!hash && new URLSearchParams(search).has("sale"));
+  return old && !isDesk(pathname) ? DESK + search : undefined;
+}
+
+/** What the address bar asks for. Any other hash on the first page is one of its sections. */
 export function page(): View {
+  const moved = movedTo(location);
+  if (moved) history.replaceState(null, "", moved);
+  if (isDesk(location.pathname)) return "desk";
   if (location.hash === "#example") return "example";
-  if (location.hash.startsWith("#docs")) return "docs";
-  return location.hash === "#desk" || (!location.hash && saleFromUrl()) ? "desk" : "home";
+  return location.hash.startsWith("#docs") ? "docs" : "home";
 }
