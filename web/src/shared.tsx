@@ -2,7 +2,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 export const REPO = "https://github.com/irham3/blackball";
+export const explorerTx = (hash: string) => `${EXPLORER}/tx/${hash}`;
 export const EXPLORER = "https://testnet.bscscan.com";
+/** The faucet wants 0.002 BNB on mainnet in the same wallet. The official guide names this bot as another way. */
+export const FAUCET_BOT = "https://t.me/bnbchain_official_bot";
 export const FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
 export const WALLET_INSTALL = "https://metamask.io/download";
 export const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,7 +20,13 @@ export function useCopy() {
     const timer = setTimeout(() => setCopied(false), 1800);
     return () => clearTimeout(timer);
   }, [copied]);
-  return [copied, (text: string) => void navigator.clipboard.writeText(text).then(() => setCopied(true))] as const;
+  const copy = (text: string) =>
+    void navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      // A browser may block the clipboard. This box still lets the visitor copy by hand.
+      () => window.prompt("Copy this:", text),
+    );
+  return [copied, copy] as const;
 }
 
 /** A panel settles in the first time it is seen. */

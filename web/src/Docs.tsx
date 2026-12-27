@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { BLACKBALL_FACTORY, PORTAL, TEST_USD } from "./flap.ts";
 import { RUN } from "./run.ts";
-import { EXPLORER, FAUCET, REPO, useCopy, WALLET_INSTALL } from "./shared.tsx";
+import { VoteSearch } from "./VoteSearch.tsx";
+import { EXPLORER, FAUCET, FAUCET_BOT, REPO, useCopy, WALLET_INSTALL } from "./shared.tsx";
 
 const SECTIONS = [
   ["docs-start", "Start here"],
@@ -80,7 +81,8 @@ export default function Docs() {
                 <a href="/app">live sales</a> and connect it. The app adds BSC testnet for you.
               </li>
               <li>
-                Get free tBNB for gas from the <a href={FAUCET}>BNB Chain faucet</a>.
+                Get free tBNB for the network fees from the <a href={FAUCET}>BNB Chain faucet</a>. It asks for 0.002 BNB on
+                mainnet in the same wallet. Without that, ask <a href={FAUCET_BOT}>BNB Chain&rsquo;s Telegram bot</a>.
               </li>
               <li>
                 Buy a ticket. Test USD is free, so the app mints what the ticket costs. You also sign a message, and that
@@ -102,13 +104,13 @@ export default function Docs() {
           </Section>
           <Section id="docs-open">
             <p>
-              Under <a href="/app">live sales</a>, set the price, the number of tickets, the share that can block, and
+              Under <a href="/app#open">Open a sale</a>, set the price, the number of tickets, the share that can block, and
               how long buyers may vote. Flap charges 0.005 tBNB per sale and launches a token only if the sale raises about
               1,500 test USD or 2.5 tBNB. The <a href="#sale">planner</a> shows both before you pay.
             </p>
             <p>
-              To try every step alone, open a sale of ten tickets with 10 minutes to vote, buy all ten, and ask for the
-              payout yourself.
+              To try every step alone, press <b>Fill in a sale for one person</b>. It sets two tickets and 10 minutes to
+              vote. Buy both, buy and sell some of the token so that it pays tax, ask for that tax, and vote on it.
             </p>
             <p>
               As the creator you can only ask for the tax. If too few buyers object by the deadline, anyone can settle the
@@ -150,6 +152,10 @@ export default function Docs() {
               With ten tickets you hide among ten, and if all ten vote, everyone knows you did. The{" "}
               <a href={`${REPO}/blob/main/THREAT-MODEL.md`}>threat model</a> lists every way the privacy can fail.
             </p>
+            <p>
+              Anyone can see when a vote arrived, so wait a while before you send yours. You can{" "}
+              <a href="#onchain">search three real votes</a> below for the wallet that made them.
+            </p>
           </Section>
           <Section id="docs-state">
             <p>
@@ -175,6 +181,7 @@ export default function Docs() {
           </Section>
         </article>
       </div>
+      <VoteSearch />
     </div>
   );
 }

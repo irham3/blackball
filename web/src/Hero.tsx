@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { type BallotLayout, LidBall, type LidPlayer, placeAt, useBallotLayout } from "./BallotPicture.tsx";
 import { AMOUNT, RUN, SHARE } from "./run.ts";
+import { DESK, MINE } from "./route.ts";
 import { BnbLogo, EXPLORER, FlapLogo, Say, Seg, short } from "./shared.tsx";
 
 const TICKETS = 10;
@@ -75,7 +76,8 @@ export function Hero() {
       ballot.current ??= await newBallot();
       const [proof] = await Promise.all([castBlack(ballot.current), lid.current?.drop()]);
       setCast({ step: "done", place: anyOf(balls.flatMap((black, i) => (black ? [] : [i]))), ...proof });
-    } catch {
+    } catch (error) {
+      console.error(error);
       lid.current?.reset();
       setCast(before.step === "none" ? { step: "failed" } : before);
     }
@@ -99,10 +101,21 @@ export function Hero() {
           Block the creator&rsquo;s payout, <br />
           keep your vote secret
         </motion.h1>
-        <motion.p {...enter(0.09)}>
-          A token on <FlapLogo /> can tax every trade for its
-          creator. On Blackball the creator has to ask the ten buyers for that money, and three secret votes stop it.
-        </motion.p>
+        <motion.div {...enter(0.09)}>
+          <p>
+            Tokens launched on <FlapLogo /> can tax every trade for their creator. Here the creator asks the ticket
+            buyers first. If 3 of 10 secretly object, the buyers share that money instead.
+          </p>
+          <div className="pair">
+            <a className="btn" href={DESK}>
+              Buy a ticket
+            </a>
+            <a className="btn line" href={MINE}>
+              Vote on a sale I joined
+            </a>
+          </div>
+          <small>Runs on free test money. Bring a wallet and a little tBNB.</small>
+        </motion.div>
       </div>
       <div className={`stage ${name}`} style={{ "--w": box.w, "--h": box.h }}>
         <div className={blocked ? "ballot blocked" : "ballot"}>
@@ -166,7 +179,7 @@ export function Hero() {
           </div>
           <div className="plate" style={placeAt(box.plate)}>
             <button
-              className="btn big"
+              className="btn big line"
               disabled={busy}
               onClick={cast.step === "refused" ? restart : () => void (voted ? voteAgain() : vote())}
             >
@@ -179,8 +192,8 @@ export function Hero() {
                     : "Drop my black ball"}
             </button>
             {voted && (
-              <a className="next" href="/app">
-                Vote in a live sale
+              <a className="next" href={DESK}>
+                Buy a ticket
               </a>
             )}
             <div className="step">

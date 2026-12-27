@@ -219,22 +219,6 @@ button {
   outline: 2px solid var(--ivory);
   outline-offset: 2px;
 }
-.seg.lite {
-  background: #d5c9b4;
-  box-shadow: none;
-}
-.seg.lite span {
-  color: #4e4439;
-  padding: 10px 18px;
-  font-size: 16px;
-}
-.seg.lite label:hover span {
-  color: var(--ink);
-}
-.seg.lite :checked + span {
-  background: var(--ink);
-  color: var(--ivory) !important;
-}
 /* hero */
 .hero {
   position: relative;
@@ -245,7 +229,7 @@ button {
 }
 .say {
   display: grid;
-  grid-template-columns: auto minmax(280px, 410px);
+  grid-template-columns: auto minmax(280px, 470px);
   justify-content: space-between;
   gap: 40px;
   align-items: end;
@@ -281,7 +265,7 @@ button {
 /* The picture is laid out in its own pixels: --u is one of them. */
 .stage {
   flex: 1;
-  width: min(100%, 1560px, (100svh - 232px) * 2.44);
+  width: min(100%, 1560px, (100svh - 296px) * 2.44);
   margin: 12px auto 0;
   container-type: inline-size;
   min-height: 0;
@@ -628,9 +612,6 @@ section {
   scroll-margin-top: 60px;
 }
 /* rule */
-.rule {
-  padding: 104px 0 96px;
-}
 .head {
   display: flex;
   justify-content: space-between;
@@ -641,141 +622,10 @@ section {
 .head h2 {
   max-width: 15em;
 }
-.route {
-  --cp: 26px;
-  container-type: inline-size;
-  display: flex;
-  background: var(--grain), #f5eee0;
-  border-radius: 10px;
-  box-shadow:
-    0 1px 2px #4a382a40,
-    0 24px 50px -26px #4a382a88;
-}
-.route li {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 26px 26px 26px;
-  min-height: 270px;
-  display: flex;
-  flex-direction: column;
-  transition:
-    flex-grow 0.55s var(--ease),
-    padding 0.55s var(--ease),
-    opacity 0.35s;
-  position: relative;
-}
-.route p {
-  color: var(--ink2);
-  font-size: 16px;
-  margin-top: 5px;
-}
-.route .bb {
-  overflow: hidden;
-}
-.route .bb > div {
-  width: calc(100cqi / 4.25 - 2 * var(--cp));
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.flap .route .bb {
-  flex-grow: 0.0001;
-  padding-left: 0;
-  padding-right: 0;
-  opacity: 0;
-  box-shadow: none;
-}
-.route .end {
-  flex-grow: 1.25;
-}
-.hold {
-  margin-top: auto;
-  background: var(--ink);
-  color: var(--ivory);
-  border-radius: 7px;
-  padding: 13px 16px;
-}
-.hold span {
-  font-size: 14px;
-  color: var(--dim);
-  display: block;
-}
-.hold b {
-  font: 600 25px/1.2 var(--mono);
-  letter-spacing: -0.04em;
-}
-.ticks {
-  margin-top: auto;
-  display: grid;
-  gap: 5px;
-  font: 500 14px var(--mono);
-}
-.ticks div {
-  display: flex;
-  justify-content: space-between;
-  background: #e4d9c5;
-  border-radius: 5px;
-  padding: 7px 11px;
-}
-.split {
-  margin-top: auto;
-  position: relative;
-  height: 74px;
-}
-.split u {
-  position: absolute;
-  bottom: 0;
-  width: 29px;
-  aspect-ratio: 1;
-  background: var(--iv) center/contain no-repeat;
-  filter: drop-shadow(0 5px 4px #4a382a66);
-  transition:
-    opacity 0.4s,
-    transform 0.5s var(--ease);
-}
-.split u.k {
-  background-image: var(--bk);
-}
-.split em {
-  position: absolute;
-  inset: auto 0 0;
-  background: #e4d9c5;
-  border-radius: 7px;
-  padding: 13px 16px;
-  font-style: normal;
-  transition:
-    opacity 0.4s,
-    transform 0.5s var(--ease);
-  opacity: 0;
-  transform: translateY(16px);
-}
-.split em b {
-  display: block;
-  font: 600 25px/1.2 var(--mono);
-  letter-spacing: -0.04em;
-}
-.split em span {
-  font-size: 14px;
-  color: var(--ink2);
-}
-.flap .split em {
-  opacity: 1;
-  transform: none;
-}
-.flap .split u {
-  opacity: 0;
-  transform: translateY(20px);
-}
-.sum {
-  margin-top: 24px;
-  font-size: 19px;
-  max-width: 44em;
-  color: #41372e;
-}
 /* run */
 .run {
   background: var(--bg);
-  height: 440svh;
+  height: 340svh;
   scroll-margin-top: 0;
 }
 .pin {
@@ -1292,44 +1142,9 @@ pre {
   min-height: 432px;
   color: #e0d6c5;
 }
-pre .comment {
-  color: #a09382;
-}
 pre .key {
   font-weight: 600;
   color: #fff;
-}
-.lim h2 {
-  font-size: clamp(30px, 3.4vw, 44px);
-  margin-bottom: 20px;
-}
-.lim li {
-  padding: 13px 0;
-  display: grid;
-  gap: 3px;
-}
-.lim b {
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-.lim span {
-  color: #4e4439;
-}
-.go {
-  grid-column: 1/-1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px 40px;
-}
-.go h2 {
-  font-size: clamp(28px, 3vw, 40px);
-}
-.go .btn {
-  min-height: 52px;
-  padding: 0 24px;
 }
 footer {
   padding: 24px 0;
@@ -1359,15 +1174,6 @@ footer small {
   }
   .top .brand {
     margin-right: auto;
-  }
-  .route .bb > div {
-    width: calc(100cqi / 4.25 - 2 * var(--cp));
-  }
-  .route {
-    --cp: 18px;
-  }
-  .route li {
-    padding: 22px 18px;
   }
   .term dl {
     grid-template-columns: 1fr 1fr;
@@ -1482,7 +1288,6 @@ footer small {
     margin-top: 12px;
     padding: 0;
   }
-  .rule,
   .chain,
   .plan,
   .close {
@@ -1494,34 +1299,6 @@ footer small {
   }
   .head .seg {
     margin-top: 20px;
-  }
-  .route {
-    flex-direction: column;
-  }
-  .route li {
-    min-height: 0;
-    padding: 20px;
-    flex: none;
-    max-height: 260px;
-    transition:
-      max-height 0.5s var(--ease),
-      padding 0.5s var(--ease),
-      opacity 0.3s;
-  }
-  .route .bb > div {
-    width: auto;
-  }
-  .flap .route .bb {
-    max-height: 0;
-    padding: 0 20px;
-  }
-  .ticks,
-  .hold,
-  .split {
-    margin-top: 14px;
-  }
-  .ticks div:nth-child(n + 3) {
-    display: none;
   }
   .pin .wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -1649,10 +1426,6 @@ footer small {
   footer small {
     margin: 0;
   }
-}
-
-.mid .see p {
-  color: var(--ivory);
 }
 .win i.under::after {
   bottom: auto;
@@ -2052,13 +1825,13 @@ footer p {
 .recent h2 {
   font-size: 22px;
 }
-.recent button {
+.recent a {
   min-height: 44px;
   font: 500 15px var(--mono);
   color: var(--dim);
   transition: color 0.2s;
 }
-.recent button:hover,
+.recent a:hover,
 .recent [aria-current] {
   color: var(--ivory);
 }
@@ -2125,7 +1898,7 @@ footer p {
   }
 }
 @media (max-width: 699px) {
-  .tray.few {
+  .tray.few:has(.seat:nth-child(6)) {
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 24px 8px;
   }
@@ -2309,5 +2082,289 @@ footer p {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* The next step, the list of sales and trading */
+.title > div:first-child p {
+  margin-top: 10px;
+  max-width: 56ch;
+  color: #d6cbb9;
+}
+.next-step {
+  margin-top: 18px;
+  font-size: 20px;
+  line-height: 1.4;
+  max-width: 58ch;
+}
+.next-step b {
+  margin-right: 6px;
+  color: var(--dim);
+  font-weight: 550;
+}
+.how-many {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk .how-many input {
+  width: 78px;
+}
+.recent h2:not(:first-child) {
+  margin-top: 26px;
+}
+.desk .recent a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 0;
+  text-decoration: none;
+}
+.recent a b {
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 550;
+}
+.recent a span {
+  display: block;
+  font-family: var(--sans);
+}
+.recent a:hover b,
+.recent a[aria-current] b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.own p {
+  margin: 8px 0 18px;
+  color: #d6cbb9;
+}
+.trade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 4px;
+}
+.trade h3,
+.trade p {
+  flex-basis: 100%;
+}
+.trade h3 {
+  font-size: 22px;
+}
+.trade label {
+  display: grid;
+  gap: 6px;
+  width: 170px;
+  font-size: 15px;
+  color: #d6cbb9;
+}
+.trade p {
+  margin: 0;
+  font-size: 16px;
+}
+.read-at {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.after ol {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding-left: 1.2em;
+  color: #d6cbb9;
+}
+.after h2 {
+  font-size: 24px;
+}
+.after p {
+  color: #d6cbb9;
+}
+.after .btn {
+  justify-self: start;
+}
+.say .btn {
+  margin-top: 14px;
+}
+.plan-open {
+  margin-bottom: 22px;
+}
+
+/* Two or three balls stay the size they have in a row of six */
+.tray.few {
+  justify-content: center;
+}
+
+.after ol {
+  list-style: decimal;
+}
+.create .fields {
+  margin-top: 0;
+}
+/* The scene has to fit a short screen, and the header already opens the app */
+@media (max-height: 560px) and (min-width: 700px) {
+  .say .btn {
+    display: none;
+  }
+}
+
+/* First page: the way in */
+.say .pair {
+  margin-top: 16px;
+}
+.say .btn {
+  margin-top: 0;
+}
+.say small {
+  display: block;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--dim);
+}
+.close .wrap {
+  display: block;
+}
+.close ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 48px;
+  margin: 34px 0 30px;
+}
+.close li {
+  display: grid;
+  gap: 4px;
+}
+.close b {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.close p {
+  max-width: 62ch;
+  margin-bottom: 30px;
+}
+@media (max-width: 699px) {
+  .close ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1080px) {
+  .top:has(.app-nav) {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    padding-bottom: 2px;
+  }
+  .top .app-nav {
+    display: flex;
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+@media (min-width: 560px) and (max-width: 1080px) {
+  .top .app-nav {
+    justify-content: flex-start;
+    gap: 28px;
+  }
+}
+@media (max-height: 560px) and (min-width: 700px) {
+  .say > div {
+    order: 1;
+    padding: 12px var(--pad) 28px;
+  }
+  .say p {
+    padding: 0;
+  }
+  .top .start {
+    background: var(--ivory);
+    color: var(--ink);
+  }
+}
+/* The form: what to decide, then rules that can stay */
+.field {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.fields .field label {
+  flex: 1;
+  min-width: 0;
+}
+.desk .field select {
+  width: auto;
+  flex: none;
+}
+.rules summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.rules .fields {
+  margin: 10px 0 16px;
+}
+.create > p {
+  margin-bottom: 14px;
+}
+.create > .btn {
+  margin-top: 6px;
+}
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.broken p {
+  margin: 18px 0 26px;
+}
+.veto ol {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 16px;
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.next-step {
+  min-height: 2.8em;
+}
+.desk .field select {
+  min-width: 132px;
+}
+@media (max-width: 699px) {
+  .field:has(select) {
+    grid-column: 1 / -1;
+  }
+}
+/* Every control is at least 44 px high, also where a thumb presses it. */
+.btn,
+.copy,
+.top nav a,
+.top .brand,
+footer a,
+.docs aside a,
+.docs nav a {
+  min-height: 44px;
+}
+.top nav a,
+footer a,
+.docs aside a,
+.docs nav a {
+  display: inline-flex;
+  align-items: center;
+}
+.close li a,
+.close p a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.close .btn.inkline {
+  min-height: 52px;
+}
+@media (min-width: 700px) {
+  .close .pair .btn {
+    flex: 0 0 auto;
   }
 }

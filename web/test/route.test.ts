@@ -15,6 +15,7 @@ test("links from before the app had its own page still open it", () => {
 
 test("a cut-off sale link is reported, not taken for the latest sale", () => {
   assert.deepEqual(saleLink(`?sale=${SALE}`), { sale: SALE, broken: false });
+  assert.deepEqual(saleLink(`?sale=${SALE.toLowerCase()}`), { sale: SALE, broken: false });
   assert.deepEqual(saleLink("?sale=0x0F89c7"), { broken: true });
   assert.deepEqual(saleLink(""), { broken: false });
 });

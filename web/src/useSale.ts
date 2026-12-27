@@ -4,6 +4,7 @@ import { launcherAbi } from "./abi.ts";
 import { isSale, publicClient } from "./chain.ts";
 import { short } from "./shared.tsx";
 import { currencyOf, taxAbi, usdAbi } from "./flap.ts";
+import { useInOrder } from "./useInOrder.ts";
 
 /** Tax that trades have paid but nobody has sent on to the sale yet. */
 async function readWaitingTax(token: Address) {
@@ -40,13 +41,14 @@ async function readSale(address: Address, account: Address | undefined) {
       ],
     });
   const native = quoteToken === zeroAddress;
-  const [balance, block, payout, waitingTax, mine] = await Promise.all([
+  const [balance, block, payout, waitingTax, tokens, mine] = await Promise.all([
     native
       ? publicClient.getBalance({ address })
       : publicClient.readContract({ address: quoteToken, abi: usdAbi, functionName: "balanceOf", args: [address] }),
     publicClient.getBlock(),
     payoutCount > 0n ? publicClient.readContract({ ...c, functionName: "payouts", args: [payoutCount] }) : undefined,
     launched ? readWaitingTax(token) : undefined,
+    launched && account ? publicClient.readContract({ address: token, abi: usdAbi, functionName: "balanceOf", args: [account] }) : 0n,
     account
       ? publicClient.multicall({
           allowFailure: false,
@@ -67,6 +69,9 @@ async function readSale(address: Address, account: Address | undefined) {
     quoteToken,
     unit: currencyOf(quoteToken)?.unit ?? "tokens",
     waitingTax,
+    /** The launched token this wallet holds. */
+    tokens,
+    readAt: Date.now(),
     ticketPrice,
     ticketCount,
     sold,
@@ -90,19 +95,24 @@ export type Sale = Awaited<ReturnType<typeof readSale>>;
 export function useSale(address: Address | undefined, account: Address | undefined) {
   const [sale, setSale] = useState<Sale>();
   const [failure, setFailure] = useState<{ address: Address; message: string }>();
+  const inOrder = useInOrder();
   const refresh = useCallback(async () => {
     if (!address) return;
+    const newest = inOrder();
     try {
-      setSale(await readSale(address, account));
+      const next = await readSale(address, account);
+      if (!newest()) return;
+      setSale(next);
       setFailure(undefined);
     } catch (error) {
+      if (!newest()) return;
       const message =
         error instanceof UnknownSale
           ? `${short(address)} is not a Blackball sale. Check the link.`
           : "BSC testnet did not answer, so this sale may be out of date. The page keeps trying.";
       setFailure({ address, message });
     }
-  }, [address, account]);
+  }, [address, account, inOrder]);
 
   useEffect(() => {
     const first = setTimeout(() => void refresh());

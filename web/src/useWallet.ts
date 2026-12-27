@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Address } from "viem";
+import { getAddress, type Address } from "viem";
 import { chain, connect, publicClient, switchToTestnet } from "./chain.ts";
 import { explain } from "./errors.ts";
+import { longMemory } from "./memory.ts";
 
 /** Remembers that this browser connected before, so a reload keeps the connection. It holds no address. */
 const CONNECTED = "blackball.connected";
@@ -25,12 +26,15 @@ export function useWallet() {
   useEffect(() => {
     const ethereum = window.ethereum;
     if (!ethereum) return;
-    const onAccounts = (accounts: Address[]) => {
-      if (localStorage.getItem(CONNECTED)) setAccount(accounts[0]);
+    // Wallets write the same address in different ways, and what the page remembers is stored under it.
+    const onAccounts = ([first]: Address[]) => {
+      if (longMemory.get(CONNECTED)) setAccount(first && getAddress(first));
     };
     const onChain = (id: string) => setChainId(Number(id));
-    ethereum.request({ method: "eth_accounts" }).then(onAccounts, () => undefined);
-    ethereum.request({ method: "eth_chainId" }).then(onChain, () => undefined);
+    // Without an answer the page simply shows as not connected, and the Connect button asks again.
+    const silent = (failure: unknown) => console.info("The wallet did not answer.", failure);
+    ethereum.request({ method: "eth_accounts" }).then(onAccounts, silent);
+    ethereum.request({ method: "eth_chainId" }).then(onChain, silent);
     ethereum.on("accountsChanged", onAccounts);
     ethereum.on("chainChanged", onChain);
     return () => {
@@ -43,12 +47,12 @@ export function useWallet() {
   const connectWallet = () =>
     void attempt(async () => {
       const next = await connect();
-      localStorage.setItem(CONNECTED, "1");
+      longMemory.set(CONNECTED, "1");
       setAccount(next);
       await switchToTestnet();
     });
   const disconnect = () => {
-    localStorage.removeItem(CONNECTED);
+    longMemory.remove(CONNECTED);
     setAccount(undefined);
     setError(undefined);
   };
