@@ -40,6 +40,6 @@ Flap track, BNB Chain Privacy Hackathon. The judging lines are marked provisiona
 | Working prototype: the core launch flow end to end | Web app: create, buy, launch, trade, bring in the tax, request, veto, settle, claim, refund, run on a local fork. One command repeats the flow without a browser: `npm run demo:fork` in `web/` ([script](../web/scripts/demo.ts)) | Met. The script ran the flow on public testnet ([links](testnet-run.md)); the web app's own buttons were tested on a local fork |
 | Codebase link | https://github.com/irham3/blackball | Met |
 | App link | https://blackball-app.pages.dev, live sales at https://blackball-app.pages.dev/app | Met; it lists the live testnet sales |
-| X post link | [Draft](x-post.md) | Not met |
-| Video pitch link | Film with the public testnet run | [Published, 2:09](https://youtu.be/IZyBBjbb8uY) |
+| X post link | https://x.com/irhamtria/status/2137082387628785907 | Met |
+| Video pitch link | Film with the public testnet run | [Published, 2:12](https://youtu.be/oA5qnWzKAVc) |
 
