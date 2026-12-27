@@ -6,9 +6,9 @@ import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { factoryAbi, launcherAbi } from "../src/abi.ts";
 import { BLACKBALL_FACTORY, PUBLIC_RPCS } from "../src/flap.ts";
-import { explain } from "../src/errors.ts";
+import { contractError, known, PlainError } from "../src/errors.ts";
 import { decodeProof } from "../src/proof-format.ts";
-import { allowVisitor, withinBudget } from "./limit.ts";
+import { allowVisitor, Unavailable, withinBudget } from "./limit.ts";
 
 export interface RelayEnv {
   FACTORY?: string;
@@ -32,19 +32,33 @@ async function readBody(chunks: AsyncIterable<Uint8Array>): Promise<string> {
   let body = "";
   for await (const chunk of chunks) {
     body += decoder.decode(chunk, { stream: true });
-    if (body.length > MAX_BODY) throw new Error("Request too large.");
+    if (body.length > MAX_BODY) throw new PlainError("Request too large.");
   }
   return body;
 }
 
-async function relay(body: string, env: RelayEnv): Promise<Hex> {
-  const { FACTORY = BLACKBALL_FACTORY, RELAYER_KEY, RPC_URL } = env;
-  if (!isAddress(FACTORY) || !isKey(RELAYER_KEY)) throw new Error("Relayer is not configured.");
-
-  const { launcher, id, proof } = JSON.parse(body) as { launcher?: unknown; id?: unknown; proof?: unknown };
-  if (typeof launcher !== "string" || !isAddress(launcher) || typeof id !== "string" || typeof proof !== "string") {
-    throw new Error("Expected launcher, id and proof.");
+/** What the visitor asked for. Anything malformed is refused before a node is asked. */
+function readVote(body: string) {
+  const expected = new PlainError("Expected launcher, id and proof.");
+  let vote: unknown;
+  try {
+    vote = JSON.parse(body);
+  } catch {
+    throw expected;
   }
+  if (typeof vote !== "object" || vote === null || !("launcher" in vote && "id" in vote && "proof" in vote)) throw expected;
+  const { launcher, id, proof } = vote;
+  if (typeof launcher !== "string" || !isAddress(launcher) || typeof proof !== "string") throw expected;
+  if (typeof id !== "string" || !/^\d{1,20}$/.test(id)) throw expected;
+  return { launcher, id: BigInt(id), proof: decodeProof(proof) };
+}
+
+/** Sends one vote. `counted` is false while the network has not confirmed it yet. */
+async function relay(body: string, env: RelayEnv): Promise<{ hash: Hex; counted: boolean }> {
+  const { FACTORY = BLACKBALL_FACTORY, RELAYER_KEY, RPC_URL } = env;
+  if (!isAddress(FACTORY) || !isKey(RELAYER_KEY)) throw new Unavailable("The relayer is off.");
+
+  const { launcher, id, proof } = readVote(body);
   const transport = nodes(RPC_URL);
   const client = createPublicClient({ chain: bscTestnet, transport });
   // Gas is only spent on sales made by our own factory.
@@ -54,15 +68,14 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
     functionName: "isLauncher",
     args: [launcher],
   });
-  if (!known) throw new Error("Unknown sale.");
+  if (!known) throw new PlainError("Unknown sale.");
 
-  const decoded = decodeProof(proof);
-  if (inFlight.has(decoded.nullifier)) throw new Error("This veto is already being sent.");
-  inFlight.add(decoded.nullifier);
+  if (inFlight.has(proof.nullifier)) throw new PlainError("This vote is already being sent.");
+  inFlight.add(proof.nullifier);
   try {
     const account = privateKeyToAccount(RELAYER_KEY, { nonceManager });
     // Simulation rejects invalid and repeated proofs before any gas is paid.
-    const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [BigInt(id), decoded] } as const;
+    const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [id, proof] } as const;
     await client.simulateContract(call);
     const hash = await withinBudget(client, account.address, async () => {
       // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
@@ -71,10 +84,12 @@ async function relay(body: string, env: RelayEnv): Promise<Hex> {
       return createWalletClient({ account, chain: bscTestnet, transport }).writeContract({ ...call, gasPrice });
     });
     // Held until mined, so a later copy fails in simulation.
-    await client.waitForTransactionReceipt({ hash });
-    return hash;
+    // Without a result in time the vote is still on its way, so the visitor gets the hash either way.
+    const receipt = await client.waitForTransactionReceipt({ hash, timeout: 40_000 }).catch(() => undefined);
+    if (receipt?.status === "reverted") throw new Unavailable("The vote did not go through. Try again, or send it from a wallet.");
+    return { hash, counted: receipt !== undefined };
   } finally {
-    inFlight.delete(decoded.nullifier);
+    inFlight.delete(proof.nullifier);
   }
 }
 
@@ -89,7 +104,17 @@ async function ready({ RELAYER_KEY, RPC_URL }: RelayEnv): Promise<boolean> {
   return balance >= VETO_GAS * gasPrice;
 }
 
-type Data = { hash: Hex } | { ready: boolean } | { error: string };
+/** 400 when the vote itself is the problem, 503 when the relayer is, so the page can offer the other way to send it. */
+function refusal(error: unknown) {
+  const aboutVote = error instanceof PlainError ? !(error instanceof Unavailable) : contractError(error) !== undefined;
+  const message = aboutVote || error instanceof Unavailable ? known(error) : undefined;
+  return {
+    status: aboutVote ? 400 : 503,
+    data: { error: message ?? "The relayer could not send your vote. Try again, or send it from a wallet." },
+  };
+}
+
+type Data = { hash: Hex; counted: boolean } | { ready: boolean } | { error: string };
 
 /** Answers one request, whichever server it came through. `visitor` is the address it came from. */
 export async function answer(
@@ -104,9 +129,9 @@ export async function answer(
   if (!contentType?.startsWith("application/json")) return { status: 415, data: { error: "JSON only." } };
   if (!allowVisitor(visitor)) return { status: 429, data: { error: "Too many tries. Wait a minute." } };
   try {
-    return { status: 200, data: { hash: await relay(await readBody(chunks), env) } };
+    return { status: 200, data: await relay(await readBody(chunks), env) };
   } catch (error) {
-    return { status: 400, data: { error: explain(error) } };
+    return refusal(error);
   }
 }
 

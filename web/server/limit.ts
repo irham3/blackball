@@ -1,4 +1,8 @@
 import type { Address, PublicClient } from "viem";
+import { PlainError } from "../src/errors.ts";
+
+/** The relayer cannot send this vote now, whatever the vote is. Another way to send it still works. */
+export class Unavailable extends PlainError {}
 
 const PER_VISITOR = 5;
 const WINDOW_MS = 60_000;
@@ -39,7 +43,7 @@ let sending = 0;
  */
 export async function withinBudget<T>(client: PublicClient, relayer: Address, send: () => Promise<T>): Promise<T> {
   const recent = await votesSent(client, relayer);
-  if (recent + sending >= PER_WINDOW) throw new Error("The relayer is busy. Try again in a minute.");
+  if (recent + sending >= PER_WINDOW) throw new Unavailable("The relayer is busy. Try again in a minute, or send your vote from a wallet.");
   sending++;
   try {
     return await send();
