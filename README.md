@@ -98,7 +98,7 @@ The limits matter. With ten tickets you hide among ten, and if every ticket veto
 | Test USD | The dollar token Flap's testnet Portal launches against. Anyone can mint it and it has no value |
 | Trade tax, relayer and payout split | Run on public BSC testnet by our script: ten tickets, a launch, real router trades, three proofs sent by the relayer code, and a blocked payout. [Every transaction](docs/testnet-run.md). One operator held all the wallets |
 | Token sales on the website | Live sales read from BSC testnet. The example sale has made-up numbers, says so, and works without a wallet |
-| Veto relayer | Deployed with the web app. It sends votes once its key is set and holds gas. Until then the app says so, and you can send your vote from a wallet that has nothing to do with the sale. That wallet is public |
+| Veto relayer | On at [blackball-app.pages.dev](https://blackball-app.pages.dev/api/veto) since 30 December 2026. That day it read a real ticket's proof and refused it, because the only payout so far has closed. The hosted copy has not sent a vote on public testnet yet; the same code did, when our script ran it. If it is off or out of gas, the app says so and you can send your vote from a wallet that has nothing to do with the sale. That wallet is public |
 | Mainnet | Flap has to review the factory and turn it on first |
 
 ## Layout
@@ -206,7 +206,7 @@ Turn on the relayer with one command, also from `web/`:
 npm run relayer:setup
 ```
 
-It takes the relayer key left by `deploy:testnet`, or makes a new one in `.env.relayer`, which git ignores. It hands the key to Cloudflare without printing it, deploys the site, and prints the address to fund if the balance is low. The relayer takes five requests a minute from one address and sends about ten votes per 45 seconds in total. `functions/api/veto.ts` is the Cloudflare entry and `api/veto.ts` the Node one; both call `server/relay.ts`.
+It takes the relayer key left by `deploy:testnet`, or makes a new one in `.env.relayer`, which git ignores. It hands the key to Cloudflare without printing it, deploys the site, and prints the address to fund if the balance is low. The relayer takes five requests a minute from one address and sends about ten votes per 45 seconds in total. It sends none that a payout no longer needs. `functions/api/veto.ts` is the Cloudflare entry and `api/veto.ts` the Node one; both call `server/relay.ts`.
 
 ### Deploy the contracts alone
 
