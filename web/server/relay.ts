@@ -77,6 +77,12 @@ async function relay(body: string, env: RelayEnv): Promise<{ hash: Hex; counted:
     // Simulation rejects invalid and repeated proofs before any gas is paid.
     const call = { account, address: launcher, abi: launcherAbi, functionName: "veto", args: [id, proof] } as const;
     await client.simulateContract(call);
+    const sale = { address: launcher, abi: launcherAbi } as const;
+    const [needed, [, , votes]] = await Promise.all([
+      client.readContract({ ...sale, functionName: "vetoesNeeded" }),
+      client.readContract({ ...sale, functionName: "payouts", args: [id] }),
+    ]);
+    if (votes >= needed) throw new PlainError("This payout already has enough votes to be blocked, so yours is not needed.");
     const hash = await withinBudget(client, account.address, async () => {
       // BSC has no base fee, so one plain gas price is the whole cost. The simulation goes without it, because
       // some nodes would then ask for a balance that covers 50 million gas.
@@ -91,6 +97,18 @@ async function relay(body: string, env: RelayEnv): Promise<{ hash: Hex; counted:
   } finally {
     inFlight.delete(proof.nullifier);
   }
+}
+
+const READY_FOR_MS = 10_000;
+let lastReady: { at: number; value: boolean } | undefined;
+
+/** Kept for ten seconds, so a flood of these free questions does not use up the nodes that votes need. */
+async function recentlyReady(env: RelayEnv): Promise<boolean> {
+  if (!lastReady || Date.now() - lastReady.at >= READY_FOR_MS) {
+    const value = await ready(env).catch(() => false);
+    lastReady = { at: Date.now(), value };
+  }
+  return lastReady.value;
 }
 
 /** Whether a vote sent now would go through: there is a key, and it holds enough for the gas. */
@@ -124,7 +142,7 @@ export async function answer(
   chunks: AsyncIterable<Uint8Array>,
   env: RelayEnv,
 ): Promise<{ status: number; data: Data }> {
-  if (method === "GET") return { status: 200, data: { ready: await ready(env).catch(() => false) } };
+  if (method === "GET") return { status: 200, data: { ready: await recentlyReady(env) } };
   if (method !== "POST") return { status: 405, data: { error: "GET or POST only." } };
   if (!contentType?.startsWith("application/json")) return { status: 415, data: { error: "JSON only." } };
   if (!allowVisitor(visitor)) return { status: 429, data: { error: "Too many tries. Wait a minute." } };
