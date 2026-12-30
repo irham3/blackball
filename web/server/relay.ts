@@ -105,6 +105,9 @@ let lastReady: { at: number; value: boolean } | undefined;
 /** Kept for ten seconds, so a flood of these free questions does not use up the nodes that votes need. */
 async function recentlyReady(env: RelayEnv): Promise<boolean> {
   if (!lastReady || Date.now() - lastReady.at >= READY_FOR_MS) {
+    // Marked fresh before asking, so requests that arrive meanwhile get the last answer instead of asking too.
+    // The promise itself cannot be shared: Cloudflare ties it to the request that made it.
+    if (lastReady) lastReady.at = Date.now();
     const value = await ready(env).catch(() => false);
     lastReady = { at: Date.now(), value };
   }
